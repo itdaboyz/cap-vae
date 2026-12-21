@@ -24,7 +24,7 @@ import java.net.URL
 data class Version(val nom: String, val apkUrl: String, val notes: String)
 
 /**
- * Mises à jour depuis les versions publiées sur GitHub (tags cap-vae-vX.Y.Z).
+ * Mises à jour depuis les versions publiées sur GitHub (tags vX.Y.Z).
  * L'appli télécharge l'APK de la dernière version puis demande à Android de l'installer.
  */
 object MiseAJour {

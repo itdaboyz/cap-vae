@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Calcule la prochaine version de Cap VAE (SemVer) à partir des commits Conventional Commits
-# qui touchent cap-vae/ depuis le dernier tag cap-vae-vX.Y.Z.
+# depuis le dernier tag vX.Y.Z.
 #   feat: ...            -> version mineure
 #   fix:, perf:, ...     -> correctif
 #   feat!: / BREAKING CHANGE -> version majeure (mineure tant qu'on est en 0.x)
@@ -8,9 +8,9 @@
 # Écrit dans $GITHUB_OUTPUT (ou sur la sortie standard) : version, tag, code, notes.
 set -euo pipefail
 
-prefixe="cap-vae-v"
+prefixe="v"
 cd "$(git rev-parse --show-toplevel)"
-dossier="${1:-cap-vae}"
+dossier="${1:-.}"
 dernier=$(git tag --list "${prefixe}*" --sort=-v:refname | head -n1)
 if [ -n "$dernier" ]; then
   base="${dernier#"$prefixe"}"

@@ -18,29 +18,29 @@ Gratuite, sans compte ni serveur : toutes les données restent sur le téléphon
 - **Gamification** : XP et niveaux, série de semaines validées, jokers (1 de plus toutes les 4 semaines validées),
   badges, bilan de la semaine passée et meilleur moment pour écrire.
 - **Rappels** : au plus 3 par semaine (lundi, jeudi soir en cas de retard, dimanche si la semaine n'est pas validée).
-- **Mises à jour** depuis les versions publiées sur GitHub (tags `cap-vae-vX.Y.Z`) : l'appli propose la
+- **Mises à jour** depuis les versions publiées sur GitHub (tags `vX.Y.Z`) : l'appli propose la
   nouvelle version et l'installe après confirmation d'Android.
 
 ## Installer
 
-Télécharger l'APK de la dernière version « Cap VAE » dans les *Releases* du dépôt et l'ouvrir sur le téléphone
+Télécharger l'APK de la dernière version dans les [Releases](https://github.com/itdaboyz/cap-vae/releases/latest) et l'ouvrir sur le téléphone
 (autoriser l'installation depuis le navigateur ou le gestionnaire de fichiers). Les versions suivantes se
 proposent dans l'appli.
 
 ## Versions
 
 Les versions sont calculées toutes seules (SemVer) à partir des messages de commit au format
-[Conventional Commits](https://www.conventionalcommits.org/fr/) qui touchent `cap-vae/`, depuis le dernier tag `cap-vae-vX.Y.Z` :
+[Conventional Commits](https://www.conventionalcommits.org/fr/) depuis le dernier tag `vX.Y.Z` :
 
 | Message | Effet |
 |---|---|
-| `feat(cap-vae): …` | version mineure (0.1.0 → 0.2.0) |
-| `fix(cap-vae): …`, `perf(cap-vae): …` | correctif (0.1.0 → 0.1.1) |
-| `feat(cap-vae)!: …` ou `BREAKING CHANGE:` | version majeure (mineure tant qu'on est en 0.x) |
+| `feat: …` | version mineure (0.1.0 → 0.2.0) |
+| `fix: …`, `perf: …` | correctif (0.1.0 → 0.1.1) |
+| `feat!: …` ou `BREAKING CHANGE:` | version majeure (mineure tant qu'on est en 0.x) |
 | `docs`, `test`, `ci`, `chore`, `build`, `style`, `refactor` | pas de nouvelle version |
 
 Les PR étant fusionnées en *squash*, c'est leur **titre** qui compte : le workflow vérifie qu'il respecte ce format.
-À chaque fusion sur `main`, le workflow *Appli Cap VAE* lance les tests, construit l'APK signé, crée le tag et la
+À chaque fusion sur `main`, le workflow *Cap VAE* lance les tests, construit l'APK signé, crée le tag et la
 version GitHub avec les notes tirées des commits ; l'appli la propose ensuite en mise à jour.
 `scripts/version.sh` donne la prochaine version en local.
 
@@ -50,7 +50,6 @@ et `CAP_VAE_KEYSTORE_PASSWORD`. Toujours garder la même clé, sinon Android ref
 ## Développer
 
 ```
-cd cap-vae
 ./gradlew testDebugUnitTest assembleDebug
 # Aperçus des écrans (Robolectric) dans app/build/apercus :
 ./gradlew testDebugUnitTest -Papercus -Proborazzi.test.record=true --tests '*ApercuTest*'

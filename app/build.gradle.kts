@@ -21,8 +21,8 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
-        buildConfigField("String", "GITHUB_REPO", "\"itdaboyz/chaudiere\"")
-        buildConfigField("String", "TAG_PREFIX", "\"cap-vae-v\"")
+        buildConfigField("String", "GITHUB_REPO", "\"itdaboyz/cap-vae\"")
+        buildConfigField("String", "TAG_PREFIX", "\"v\"")
     }
 
     signingConfigs {

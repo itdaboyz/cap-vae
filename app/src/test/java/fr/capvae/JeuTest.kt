@@ -120,12 +120,12 @@ class JeuTest {
     @Test
     fun choixDeLaMiseAJour() {
         val json = """[
-          {"tag_name":"v0.12.0","draft":false,"prerelease":false,"assets":[]},
-          {"tag_name":"cap-vae-v0.3.0","draft":true,"prerelease":false,"assets":[{"name":"cap-vae.apk","browser_download_url":"https://x/draft.apk"}]},
-          {"tag_name":"cap-vae-v0.10.0","draft":false,"prerelease":false,"body":"notes","assets":[{"name":"cap-vae-0.10.0.apk","browser_download_url":"https://x/10.apk"}]},
-          {"tag_name":"cap-vae-v0.9.1","draft":false,"prerelease":false,"assets":[{"name":"cap-vae-0.9.1.apk","browser_download_url":"https://x/9.apk"}]}
+          {"tag_name":"autre-v9.0.0","draft":false,"prerelease":false,"assets":[{"name":"x.apk","browser_download_url":"https://x/autre.apk"}]},
+          {"tag_name":"v0.3.0","draft":true,"prerelease":false,"assets":[{"name":"cap-vae.apk","browser_download_url":"https://x/draft.apk"}]},
+          {"tag_name":"v0.10.0","draft":false,"prerelease":false,"body":"notes","assets":[{"name":"cap-vae-0.10.0.apk","browser_download_url":"https://x/10.apk"}]},
+          {"tag_name":"v0.9.1","draft":false,"prerelease":false,"assets":[{"name":"cap-vae-0.9.1.apk","browser_download_url":"https://x/9.apk"}]}
         ]"""
-        val v = MiseAJour.choisir(json, "cap-vae-v")!!
+        val v = MiseAJour.choisir(json, "v")!!
         assertEquals("0.10.0", v.nom)
         assertEquals("https://x/10.apk", v.apkUrl)
         assertTrue(MiseAJour.comparer("0.10.0", "0.9.9") > 0)
