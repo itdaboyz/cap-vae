@@ -107,15 +107,19 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onReglages: () -> Unit, onBoutiqu
             kotlinx.coroutines.delay(12_000)
             iPhrase = (iPhrase + 1) % phrases.size
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth(0.88f).align(Alignment.CenterHorizontally)) {
+          // La queue de la bulle pointe vers la tête de Pilou, quelle que soit la scène.
+          val queueX = maxWidth * (fr.capvae.ui.pilou.positionPilou(scene) + 50f) / 200f - 9.dp
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             fr.capvae.ui.pilou.BulleTapee(
-                phrases[iPhrase % phrases.size], Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp), taille = 15.sp, vibrer = etat.vibrations,
+                phrases[iPhrase % phrases.size], Modifier.fillMaxWidth(), taille = 15.sp, vibrer = etat.vibrations, queueX = queueX,
             )
             fr.capvae.ui.pilou.ScenePilouVivante(
-                scene, etat.apparence(), Modifier.fillMaxWidth(0.84f).align(Alignment.CenterHorizontally).padding(top = 6.dp),
+                scene, etat.apparence(), Modifier.fillMaxWidth().padding(top = 6.dp),
                 fond = if (scene == "nuit") Color(0xFF312E81) else Couleurs.roseFond,
                 onToucher = { iPhrase = (iPhrase + 1) % phrases.size },
             )
+          }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -273,7 +277,7 @@ fun DialogueNote(onFermer: () -> Unit, onValider: (String, String?) -> Unit) {
     )
 }
 
-/** Bouton fixe en bas de l'accueil : « Écrire » et la durée, qui ouvrent la feuille de séance ; l'ampoule note une idée. */
+/** Bouton fixe en bas de l'accueil : « Écrire » ouvre la feuille de séance ; l'ampoule note une idée. */
 @Composable
 fun BarreEcrire(duree: Int, modifier: Modifier = Modifier, onEcrire: () -> Unit, onIdee: () -> Unit) {
     Row(
@@ -287,17 +291,10 @@ fun BarreEcrire(duree: Int, modifier: Modifier = Modifier, onEcrire: () -> Unit,
             Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Lightbulb, "Noter une idée", tint = Couleurs.rose) }
         }
         Surface(onClick = onEcrire, shape = RoundedCornerShape(999.dp), color = Couleurs.rose, contentColor = Color.White, shadowElevation = 6.dp, modifier = Modifier.weight(1f).height(54.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Écrire", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                }
-                Box(Modifier.width(1.dp).height(28.dp).background(Color.White.copy(alpha = 0.4f)))
-                Row(Modifier.padding(start = 14.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (duree > 0) "$duree min" else "Libre", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                    Icon(Icons.Outlined.ExpandMore, "Choisir le temps", modifier = Modifier.size(18.dp))
-                }
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Écrire", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
             }
         }
     }
