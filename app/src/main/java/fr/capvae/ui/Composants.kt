@@ -2,6 +2,7 @@ package fr.capvae.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -135,4 +136,40 @@ fun formatMinutes(min: Int): String = when {
     min < 60 -> "$min min"
     min % 60 == 0 -> "${min / 60} h"
     else -> "${min / 60} h ${"%02d".format(min % 60)}"
+}
+
+private const val SVG_GELULE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="rotate(-40 12 12)"><rect x="3" y="8" width="18" height="8" rx="4" fill="#fff" stroke="#3B2440" stroke-width="1.8"/><path d="M12 8h-5a4 4 0 000 8h5z" fill="#F472B6" stroke="#3B2440" stroke-width="1.8"/></g></svg>"""
+
+/** La monnaie de l'appli : une petite gélule rose et blanche. */
+@Composable
+fun IconeGelule(taille: Dp = 16.dp) {
+    val d = androidx.compose.runtime.remember { fr.capvae.ui.pilou.DessinSvg.lire(SVG_GELULE) }
+    Canvas(Modifier.size(taille)) { d.dessiner(this) }
+}
+
+/** Solde de gélules, en pastille. */
+@Composable
+fun SoldeGelules(solde: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White)
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        IconeGelule(18.dp)
+        Text("$solde", color = Couleurs.roseFonce, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+    }
+}
+
+/** Petite étiquette d'état d'un cadre. */
+@Composable
+fun EtatPuce(texte: String, fond: Color, couleur: Color) {
+    Text(
+        texte,
+        Modifier.clip(RoundedCornerShape(999.dp)).background(fond).padding(horizontal = 9.dp, vertical = 3.dp),
+        color = couleur, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+    )
 }

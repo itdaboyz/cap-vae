@@ -25,6 +25,13 @@ object Couleurs {
     val rougeFond = Color(0xFFFEF2F2)
     val indigo = Color(0xFF3730A3)
     val indigoFond = Color(0xFFEEF2FF)
+    val rose = Color(0xFFDB2777)
+    val roseFonce = Color(0xFF9D174D)
+    val roseFond = Color(0xFFFDF2F8)
+    val roseTrait = Color(0xFFF3E8F0)
+    val violet = Color(0xFF7C3AED)
+    val violetFond = Color(0xFFEDE9FE)
+    val encre = Color(0xFF3B2440)
 }
 
 private val schema = lightColorScheme(

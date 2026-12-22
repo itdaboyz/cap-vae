@@ -18,10 +18,6 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- Recevoir le livret Word par « Partager » ou « Ouvrir avec » -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -35,6 +31,68 @@
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
             </intent-filter>
         </activity>
+
+        <!-- Icônes d'appli au choix (boutique) : une seule entrée activée à la fois -->
+        <activity-alias
+            android:name=".Icone_boussole"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icone_pilou"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_icone_pilou"
+            android:roundIcon="@mipmap/ic_icone_pilou"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icone_paracetamol"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_icone_paracetamol"
+            android:roundIcon="@mipmap/ic_icone_paracetamol"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icone_lavande"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_icone_lavande"
+            android:roundIcon="@mipmap/ic_icone_lavande"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icone_nuit"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_icone_nuit"
+            android:roundIcon="@mipmap/ic_icone_nuit"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <receiver
             android:name=".update.RetourInstallation"

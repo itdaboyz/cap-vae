@@ -6,17 +6,26 @@ Gratuite, sans compte ni serveur : toutes les données restent sur le téléphon
 
 ## Ce qu'elle fait
 
+- **Pilou**, la mascotte (une gélule rose) : il accueille, félicite et motive en bulles de BD, fait la fête
+  à chaque niveau et se met en scène au travail (délivrance, ZAC, radiopharmacie, stérilisation…) à chaque
+  compétence terminée. 12 tenues aux couleurs de vrais médicaments (par molécule), et des accessoires.
+- **Point de départ** : au premier lancement, l'appli lit le livret Word (ou on coche à la main) pour tenir
+  compte de ce qui est déjà écrit. Les objectifs, l'XP et les gélules partent de là.
 - **Objectifs de la semaine** proposés selon ce qui reste à écrire et la date de dépôt visée
   (avec 2 semaines gardées pour la relecture), ajustables : séances d'écriture, exemples à rédiger,
   idées de situations à noter, relecture, défi bonus.
-- **Séances d'écriture** minutées (25 min, sprint de 10 min ou libre), avec une question pour démarrer
-  propre à chaque compétence et le plan conseillé par le livret (objectifs, ressources et méthodes, contraintes, résultats…).
+- **Séances d'écriture** minutées (25 min, sprint de 10 min ou libre) sur l'exemple suggéré (le plus avancé,
+  puis le suivant dans l'ordre du livret), avec les questions officielles de la compétence à cocher une à une.
 - **Lecture du livret Word** : l'appli relit le modèle officiel (.docx) rempli, repère le projet et les
   23 cadres « Exemple » des 13 compétences, et compte les caractères de chacun (limite de 1 500).
   Le fichier se choisit dans le téléphone (OneDrive, Drive, stockage) ou s'envoie par « Partager ».
-- **Parcours** : 5 domaines, 13 compétences, compétences non exercées à exclure, étapes jusqu'au jury.
-- **Gamification** : XP et niveaux, série de semaines validées, jokers (1 de plus toutes les 4 semaines validées),
-  badges, bilan de la semaine passée et meilleur moment pour écrire.
+- **Parcours** calé sur le livret : 5 domaines, 13 compétences avec la question Oui/Non du livret, les exemples
+  demandés (radiopharmaceutique, reconstitution d'anticancéreux…), la consigne et les questions officielles de
+  chaque exemple, puis les étapes jusqu'au jury.
+- **Gamification** : XP et niveaux qui débloquent des articles, série de semaines validées, jokers,
+  près de 60 badges (livret, écriture, régularité, fun, et des secrets dont certains lus dans le texte du Word).
+- **Boutique** : des **gélules** gagnées en écrivant achètent des tenues et accessoires pour Pilou, des titres,
+  des icônes d'appli, des fiches conseils et des jokers.
 - **Rappels** : au plus 3 par semaine (lundi, jeudi soir en cas de retard, dimanche si la semaine n'est pas validée).
 - **Mises à jour** depuis les versions publiées sur GitHub (tags `vX.Y.Z`) : l'appli propose la
   nouvelle version et l'installe après confirmation d'Android.
@@ -56,3 +65,5 @@ et `CAP_VAE_KEYSTORE_PASSWORD`. Toujours garder la même clé, sinon Android ref
 ```
 
 Kotlin, Jetpack Compose (Material 3), kotlinx.serialization, WorkManager. Android 8 minimum.
+Pilou est dessiné en SVG (petit moteur maison dans `ui/pilou`), les bulles utilisent la police
+[Comic Neue](https://github.com/crozynski/comicneue) (SIL Open Font License 1.1).

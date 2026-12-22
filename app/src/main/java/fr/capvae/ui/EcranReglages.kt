@@ -9,6 +9,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import fr.capvae.logic.Jeu
+import fr.capvae.ui.pilou.Humeur
+import fr.capvae.ui.pilou.PilouParle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,28 +104,105 @@ fun EcranReglages(vm: AppViewModel, etat: Etat, snackbar: SnackbarHostState, onR
     }
 }
 
+/** Premier lancement en 3 étapes : Pilou se présente, on repère ce qui est déjà écrit, puis c'est parti. */
 @Composable
-fun EcranAccueil(vm: AppViewModel) {
-    var prenom by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf<String?>(null) }
+fun EcranAccueil(vm: AppViewModel, etat: Etat) {
+    var etape by rememberSaveable { mutableIntStateOf(1) }
+    var prenom by rememberSaveable { mutableStateOf(etat.prenom) }
+    var date by rememberSaveable { mutableStateOf(etat.dateDepot) }
+    var aLaMain by rememberSaveable { mutableStateOf(false) }
+    val choisir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.choisirDocument(uri, persistant = true)
+    }
+    val pilou = etat.apparence()
     Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Couleurs.roseFond, Couleurs.fond))).systemBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Spacer(Modifier.height(24.dp))
-        Rond(Icons.Outlined.Explore, Couleurs.vert, androidx.compose.ui.graphics.Color.White, 72.dp)
-        Text("Bienvenue dans Cap VAE", style = MaterialTheme.typography.headlineMedium)
-        Text("Un coup de pouce pour écrire ton livret 2, semaine après semaine : des objectifs à ta mesure, des séances courtes, et ta progression sous les yeux.")
-        OutlinedTextField(prenom, { prenom = it }, Modifier.fillMaxWidth(), label = { Text("Ton prénom") }, singleLine = true)
-        ChampDate("Date de dépôt visée", date) { date = it }
-        Text("Pas encore de date ? Laisse vide, tu pourras l'ajouter dans les réglages.", style = MaterialTheme.typography.labelSmall)
-        Text("Ensuite, dans l'onglet Parcours, choisis ton livret Word : l'appli comptera les caractères de chaque exemple toute seule.",
-            style = MaterialTheme.typography.labelSmall)
-        Spacer(Modifier.weight(1f))
-        Button(
-            onClick = { vm.terminerAccueil(prenom, date) },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(999.dp),
-        ) { Text("Commencer", fontWeight = FontWeight.Bold) }
+        Text("Étape $etape sur 3", fontSize = 12.sp, color = Couleurs.texte2, fontWeight = FontWeight.Bold)
+        when (etape) {
+            1 -> {
+                PilouParle(pilou, "Salut, moi c'est Pilou ! Je vais t'aider à écrire ton livret 2, un petit pas chaque semaine.", taille = 110.dp, humeur = Humeur.Clin)
+                Text("Bienvenue dans Cap VAE", style = MaterialTheme.typography.headlineMedium)
+                OutlinedTextField(prenom, { prenom = it }, Modifier.fillMaxWidth(), label = { Text("Ton prénom") }, singleLine = true)
+                ChampDate("Date de dépôt visée", date) { date = it }
+                Text("Pas encore de date ? Laisse vide, tu pourras l'ajouter dans les réglages.", style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.weight(1f))
+                Button(
+                    onClick = { vm.reglages { it.copy(prenom = prenom.trim(), dateDepot = date) }; etape = 2 },
+                    modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(999.dp),
+                ) { Text("Continuer", fontWeight = FontWeight.Bold) }
+            }
+            2 -> {
+                Text("Où en es-tu déjà ?", style = MaterialTheme.typography.headlineMedium)
+                Text("Tu ne pars pas de zéro. Choisis ton livret Word : l'appli repère ce qui est déjà écrit.", color = Couleurs.texte2)
+                Carte(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Outlined.Description, null, tint = Couleurs.vert)
+                        Column(Modifier.weight(1f)) {
+                            Text(etat.docNom ?: "Aucun livret choisi", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            etat.lectures.lastOrNull()?.let { Text("${it.reperes} cadres repérés", style = MaterialTheme.typography.labelSmall) }
+                        }
+                        TextButton(onClick = { choisir.launch(arrayOf(MIME_DOCX)) }) { Text(if (etat.docNom == null) "Choisir" else "Changer") }
+                    }
+                }
+                val rediges = Jeu.cadresRediges(etat)
+                val commences = Jeu.cadresRestants(etat).filter { Jeu.etatCadre(etat, it.id).caracteres > 0 }
+                if (etat.docNom != null || rediges.isNotEmpty()) Carte(Modifier.fillMaxWidth()) {
+                    Text("Déjà fait : ${pluriel(rediges.size, "exemple")} rédigé${if (rediges.size > 1) "s" else ""}, ${commences.size} commencé${if (commences.size > 1) "s" else ""}",
+                        fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    (rediges + commences).take(8).forEach { c ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(c.libelle, Modifier.weight(1f), fontSize = 13.sp)
+                            PuceCadre(etat, c)
+                        }
+                    }
+                }
+                TextButton(onClick = { aLaMain = !aLaMain }, contentPadding = PaddingValues(0.dp)) {
+                    Text(if (aLaMain) "Masquer la liste" else "Pas de fichier sous la main ? Coche à la main ce qui est déjà rédigé")
+                }
+                if (aLaMain) Carte(Modifier.fillMaxWidth()) {
+                    fr.capvae.model.Referentiel.cadres.forEach { c ->
+                        val e = Jeu.etatCadre(etat, c.id)
+                        Row(
+                            Modifier.fillMaxWidth().clickable { vm.basculerRedige(c.id) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(Jeu.estRedige(e), { vm.basculerRedige(c.id) })
+                            Text(c.libelle, fontSize = 13.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = { etape = 1 }, Modifier.height(52.dp), shape = RoundedCornerShape(999.dp)) { Text("Retour") }
+                    Button(onClick = { etape = 3 }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(999.dp)) {
+                        Text(if (etat.docNom == null && Jeu.cadresRediges(etat).isEmpty()) "Je pars de zéro" else "Continuer", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            else -> {
+                val restants = Jeu.cadresRestants(etat).size
+                val semaines = Jeu.semainesRestantes(etat, vm.aujourdHui())
+                PilouParle(pilou, if (prenom.isBlank()) "On y va ensemble ?" else "On y va ensemble, ${prenom.trim()} ?", taille = 110.dp)
+                Text("Ton point de départ", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "Ce qui est déjà écrit compte dans ta progression et débloque les badges du livret. Les objectifs de la semaine, l'XP et les gélules partent d'aujourd'hui, sur ce qui reste à écrire : " +
+                        pluriel(restants, "exemple") + (if (semaines != null && semaines > 0) " en ${semaines} semaines." else "."),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Couleurs.vertFond).padding(12.dp),
+                    color = Couleurs.vert, fontSize = 14.sp, lineHeight = 20.sp,
+                )
+                Text("Chaque séance rapporte des gélules pour habiller Pilou dans la boutique, et chaque compétence terminée débloque une scène de Pilou au travail.",
+                    style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = { etape = 2 }, Modifier.height(52.dp), shape = RoundedCornerShape(999.dp)) { Text("Retour") }
+                    Button(onClick = { vm.terminerAccueil(prenom, date) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(999.dp)) {
+                        Text("C'est parti !", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
     }
 }

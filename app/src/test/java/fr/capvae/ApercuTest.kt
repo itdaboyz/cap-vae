@@ -65,7 +65,11 @@ class ApercuTest {
 
     private fun capture(nom: String, contenu: @Composable () -> Unit) {
         captureRoboImage("build/apercus/$nom.png") {
-            CapTheme { Box(Modifier.fillMaxSize().background(Couleurs.fond)) { contenu() } }
+            CapTheme {
+                androidx.compose.runtime.CompositionLocalProvider(fr.capvae.ui.pilou.LocalAnimations provides false) {
+                    Box(Modifier.fillMaxSize().background(Couleurs.fond)) { contenu() }
+                }
+            }
         }
     }
 
@@ -76,5 +80,14 @@ class ApercuTest {
     @Test fun parcours() = capture("3-parcours") { EcranParcours(vm, exemple) }
     @Test fun historique() = capture("4-historique") { EcranHistorique(vm, exemple) }
     @Test fun badges() = capture("5-badges") { EcranBadges(vm, exemple) }
-    @Test fun accueil() = capture("0-accueil") { EcranAccueil(vm) }
+    @Test fun accueil() = capture("0-accueil") { EcranAccueil(vm, Etat()) }
+    @Test fun boutique() = capture("6-boutique") { EcranBoutique(vm, exemple, SnackbarHostState(), {}) }
+    @Test fun album() = capture("7-album") { EcranAlbum(exemple, {}) }
+    @Test fun finSeance() = capture("8-fin-seance") { EcranFinSeance(vm, exemple, AppViewModel.BilanSeance(25, Jeu.xp(exemple) - 45, fr.capvae.logic.Boutique.gagnees(exemple) - 30, exemple.cadres.values.sumOf { it.caracteres } - 312, 1, "C7-1", 3), {}) }
+    @Test fun feteNiveau() = capture("9-fete-niveau") { FeteNiveau(exemple, 4, {}) }
+    @Test fun icones() = capture("10-icones") {
+        androidx.compose.foundation.layout.Row {
+            listOf("boussole", "pilou", "paracetamol", "lavande", "nuit").forEach { IconeAppli(it, androidx.compose.ui.unit.Dp(72f)) }
+        }
+    }
 }

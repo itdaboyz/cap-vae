@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pilou, généré depuis le dessin SVG de la mascotte -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <group android:pivotX="60" android:pivotY="62" android:scaleX="0.66" android:scaleY="0.66" android:translateY="-2">
+        <path android:pathData="M44 92l-3 10M76 92l3 10" android:strokeColor="#E0E7FF" android:strokeWidth="3.4" android:strokeLineCap="round" />
+        <path android:pathData="M33 66q-9 2-11 10M87 66q9 2 11 10" android:strokeColor="#E0E7FF" android:strokeWidth="3.4" android:strokeLineCap="round" />
+        <path android:pathData="M33 60V44a27 27 0 0 1 54 0 v16z" android:fillColor="#312E81" />
+        <path android:pathData="M33 60v18a27 27 0 0 0 54 0 V60z" android:fillColor="#A5B4FC" />
+        <path android:pathData="M33 44a27 27 0 0 1 54 0 v34a27 27 0 0 1 -54 0 z" android:strokeColor="#E0E7FF" android:strokeWidth="3" />
+        <path android:pathData="M33 60h54" android:strokeColor="#3B2440" android:strokeWidth="2" android:fillAlpha=".35" android:strokeAlpha=".35" />
+        <path android:pathData="M41 36q4-9 12-11" android:strokeColor="#fff" android:strokeWidth="4" android:strokeLineCap="round" android:fillAlpha=".7" android:strokeAlpha=".7" />
+        <path android:pathData="M44 59q6 4 12 0M64 59q6 4 12 0" android:strokeColor="#E0E7FF" android:strokeWidth="3" android:strokeLineCap="round" />
+        <path android:pathData="M37.0,69.0a5.0,3.2 0 1,0 10.0,0a5.0,3.2 0 1,0 -10.0,0z" android:fillColor="#FB7185" android:fillAlpha=".55" />
+        <path android:pathData="M73.0,69.0a5.0,3.2 0 1,0 10.0,0a5.0,3.2 0 1,0 -10.0,0z" android:fillColor="#FB7185" android:fillAlpha=".55" />
+        <path android:pathData="M57.0,72.0a3.0,2.4 0 1,0 6.0,0a3.0,2.4 0 1,0 -6.0,0z" android:fillColor="#3B2440" />
+    </group>
+</vector>
