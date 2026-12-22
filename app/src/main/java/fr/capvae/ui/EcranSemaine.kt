@@ -277,7 +277,7 @@ fun DialogueNote(onFermer: () -> Unit, onValider: (String, String?) -> Unit) {
     )
 }
 
-/** Bouton fixe en bas de l'accueil : « Écrire · 25 min » ouvre la feuille de séance ; l'ampoule note une idée. */
+/** Bouton fixe en bas de l'accueil : « Écrire » ouvre la feuille de séance ; l'ampoule note une idée. */
 @Composable
 fun BarreEcrire(duree: Int, modifier: Modifier = Modifier, onEcrire: () -> Unit, onIdee: () -> Unit) {
     Row(
@@ -294,7 +294,7 @@ fun BarreEcrire(duree: Int, modifier: Modifier = Modifier, onEcrire: () -> Unit,
             Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (duree > 0) "Écrire · $duree min" else "Écrire", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                Text("Écrire", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
             }
         }
     }
