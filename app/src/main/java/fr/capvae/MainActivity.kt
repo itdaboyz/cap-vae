@@ -45,8 +45,8 @@ class MainActivity : ComponentActivity() {
                         null -> Unit
                         is RetourInstall.Confirmation -> {
                             MiseAJour.retour.value = null
-                            runCatching { startActivity(r.intent) }
-                                .onFailure { vm.echecMaj("Android n'a pas ouvert l'installation.") }
+                            runCatching { startActivity(r.intent); vm.confirmationOuverte = true }
+                                .onFailure { vm.echecMaj("Android n'a pas ouvert l'installation (${it.javaClass.simpleName}).") }
                         }
                         is RetourInstall.Echec -> { MiseAJour.retour.value = null; vm.echecMaj(r.message) }
                         RetourInstall.Reussi -> MiseAJour.retour.value = null

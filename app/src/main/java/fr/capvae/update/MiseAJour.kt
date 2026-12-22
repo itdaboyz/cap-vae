@@ -40,6 +40,9 @@ object MiseAJour {
     /** Dernier retour de l'installateur, lu par MainActivity (qui seule peut ouvrir la confirmation). */
     val retour = kotlinx.coroutines.flow.MutableStateFlow<RetourInstall?>(null)
 
+    /** Dernier statut reçu de l'installateur depuis l'envoi (null : Android n'a encore rien répondu). */
+    @Volatile var statutRecu: Int? = null
+
     /** Page de la dernière version, pour l'installer à la main si besoin. */
     val pageVersions get() = "https://github.com/${BuildConfig.GITHUB_REPO}/releases/latest"
 
@@ -130,9 +133,18 @@ object MiseAJour {
                 }
             }
             c.disconnect()
+            installerFichier(context, fichier)
+        }
+    }
 
+    /** Envoie l'APK téléchargé à l'installateur d'Android. Le retour arrive dans [RetourInstallation]. */
+    fun installerFichier(context: Context, fichier: File) {
+        retour.value = null
+        statutRecu = null
+        run {
             val installer = context.packageManager.packageInstaller
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            params.setAppPackageName(context.packageName)
             val id = installer.createSession(params)
             installer.openSession(id).use { session ->
                 session.openWrite("cap-vae.apk", 0, fichier.length()).use { out ->
@@ -141,7 +153,7 @@ object MiseAJour {
                 }
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                     (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-                val intent = Intent(context, RetourInstallation::class.java)
+                val intent = Intent(context, RetourInstallation::class.java).setPackage(context.packageName)
                 val pi = PendingIntent.getBroadcast(context, id, intent, flags)
                 session.commit(pi.intentSender)
             }
@@ -156,7 +168,13 @@ object MiseAJour {
 class RetourInstallation : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val statut = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        MiseAJour.retour.value = when (statut) {
+        MiseAJour.statutRecu = statut
+        MiseAJour.retour.value = interpreter(statut, intent)
+    }
+
+    companion object {
+        /** Traduit la réponse de l'installateur d'Android. */
+        fun interpreter(statut: Int, intent: Intent): RetourInstall = when (statut) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirmation = if (Build.VERSION.SDK_INT >= 33)
