@@ -122,7 +122,7 @@ fun EcranReglages(vm: AppViewModel, etat: Etat, snackbar: SnackbarHostState, onR
             SectionReglages("Moi") {
                 OutlinedTextField(prenom, { prenom = it }, Modifier.fillMaxWidth(), label = { Text("Prénom") }, singleLine = true)
                 ChampDate("Date de dépôt visée", etat.dateDepot) { d -> vm.reglages { it.copy(dateDepot = d) } }
-                Text("Elle figure normalement dans ton courrier de recevabilité. L'appli s'en sert pour te proposer un rythme.", fontSize = 12.sp, color = Couleurs.texte2)
+                Text("Elle figure normalement dans ta notification de recevabilité. L'appli s'en sert pour te proposer un rythme.", fontSize = 12.sp, color = Couleurs.texte2)
             }
 
             SectionReglages("Mon écriture") {
