@@ -44,7 +44,7 @@ fun EcranCarnet(vm: AppViewModel, etat: Etat) {
             AnneauLivret(Jeu.progressionLivret(etat), taille = 40.dp)
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(Color.White).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("Entraînement jury", "Mes idées · ${etat.notes.size}").forEachIndexed { i, t ->
+            listOf("Entraînement à l'entretien", "Mes idées · ${etat.notes.size}").forEachIndexed { i, t ->
                 Text(
                     t, Modifier.weight(1f).clip(RoundedCornerShape(999.dp)).background(if (onglet == i) Couleurs.rose else Color.Transparent)
                         .clickable { onglet = i }.padding(vertical = 9.dp),

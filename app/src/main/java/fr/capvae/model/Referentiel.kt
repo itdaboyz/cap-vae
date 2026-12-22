@@ -38,14 +38,14 @@ data class Competence(
 data class Cadre(val id: String, val competence: Competence?, val numero: Int) {
     val demande: ExempleDemande? get() = competence?.exemples?.getOrNull(numero - 1)
 
-    /** Nom complet, par ex. « C4 · Exemple 1 · Radiopharmaceutique ». */
+    /** Nom complet, par ex. « C4 · Exemple 1 · Préparation radiopharmaceutique ». */
     val libelle: String
         get() = when {
             competence == null -> "Projet professionnel"
             else -> "${competence.code} · ${nomCourt}"
         }
 
-    /** Nom sans la compétence, par ex. « Exemple 1 · Radiopharmaceutique ». */
+    /** Nom sans la compétence, par ex. « Exemple 1 · Préparation radiopharmaceutique ». */
     val nomCourt: String
         get() = when {
             competence == null -> "Projet professionnel"
@@ -61,11 +61,11 @@ private const val ACQUIS = "Quelles compétences et/ou connaissances avez-vous m
 
 object Referentiel {
     val domaines = listOf(
-        Domaine(1, "Délivrer des produits de santé après analyse des ordonnances", "Délivrance"),
+        Domaine(1, "Délivrer des produits de santé après analyse des ordonnances ou des demandes", "Délivrance"),
         Domaine(2, "Réaliser des préparations dans un cadre hospitalier", "Préparations"),
         Domaine(3, "Mettre à disposition des dispositifs médicaux stériles et implantables", "Dispositifs stériles"),
-        Domaine(4, "Travailler au sein d'une équipe pluriprofessionnelle", "Travail en équipe"),
-        Domaine(5, "Recherche, développement des compétences et amélioration continue", "Recherche et qualité"),
+        Domaine(4, "Travailler au sein d'une équipe pluri professionnelle", "Travail en équipe"),
+        Domaine(5, "Mettre en œuvre des travaux de recherche et des actions de développement de compétences", "Recherche et qualité"),
     )
 
     val consigneProjet = "Synthétise en 1 500 caractères maximum ton projet professionnel et les raisons qui motivent ta demande de VAE pour le DE de préparateur en pharmacie hospitalière. Le jury doit comprendre pourquoi tu fais cette démarche."
@@ -78,12 +78,12 @@ object Referentiel {
 
     val competences = listOf(
         Competence(
-            "C1", 1, "Délivrer après analyse des ordonnances",
+            "C1", 1, "Délivrer des produits de santé après analyse des ordonnances ou des demandes",
             "Avez-vous réalisé la délivrance de produits de santé au sein d'une pharmacie à usage intérieur (PUI) ?",
             "Deux exemples où l'analyse de la prescription a été complexe ou avec des anomalies. Au moins un doit porter sur un produit de santé à statut particulier (stupéfiant, MDS…).",
             listOf(
-                ExempleDemande("Prescription complexe", "Analyse difficile ou anomalie repérée"),
-                ExempleDemande("Statut particulier", "Un des deux exemples au moins"),
+                ExempleDemande("Analyse de prescription complexe", "Anomalies identifiées, le cas échéant"),
+                ExempleDemande("Produit de santé à statut particulier", "Un des deux exemples au moins"),
             ),
             listOf(
                 "Décrivez la prescription et ses caractéristiques. De quel type de médicament s'agissait-il ?",
@@ -98,10 +98,10 @@ object Referentiel {
             "delivrance",
         ),
         Competence(
-            "C2", 1, "Réaliser des bilans médicamenteux",
+            "C2", 1, "Réaliser des bilans médicamenteux dans le cadre de la conciliation médicamenteuse",
             "Avez-vous réalisé des bilans médicamenteux dans le cadre de la conciliation médicamenteuse ?",
             "Un exemple de bilan médicamenteux que vous avez réalisé.",
-            listOf(ExempleDemande("Bilan médicamenteux", "Conciliation ou plan de prise personnalisé")),
+            listOf(ExempleDemande("Bilan médicamenteux", "Dans le cadre de la conciliation médicamenteuse")),
             listOf(
                 "Quelles informations avez-vous recueillies auprès des personnes soignées et des professionnels pour vérifier l'éligibilité au bilan ou au plan de prise personnalisé ?",
                 "Comment avez-vous recueilli et tracé les informations ?",
@@ -111,11 +111,11 @@ object Referentiel {
             "conciliation",
         ),
         Competence(
-            "C3", 1, "Conduire des entretiens ciblés",
+            "C3", 1, "Conduire des entretiens ciblés de prévention, d'information et d'actions d'éducation thérapeutique",
             "Avez-vous conduit des entretiens de prévention, d'information et d'éducation thérapeutique (bon usage, observance) ?",
             "Deux exemples d'entretiens de prévention, d'information ou d'éducation thérapeutique. Au moins un doit porter sur une action d'éducation thérapeutique.",
             listOf(
-                ExempleDemande("Entretien ou information", "Prévention, bon usage, observance"),
+                ExempleDemande("Entretien de prévention ou d'information", "Bon usage, observance du traitement"),
                 ExempleDemande("Éducation thérapeutique", "Un des deux exemples au moins"),
             ),
             listOf(
@@ -127,13 +127,13 @@ object Referentiel {
             "entretien",
         ),
         Competence(
-            "C4", 2, "Réaliser des préparations",
+            "C4", 2, "Réaliser des préparations au sein de la PUI et des préparations radiopharmaceutiques",
             "Avez-vous réalisé des préparations au sein de la PUI, dont des préparations radiopharmaceutiques ?",
             "Trois exemples de préparations en PUI : un sur des médicaments radiopharmaceutiques, un sur une reconstitution d'anticancéreux. Montrez comment vous tenez compte de la réglementation, de l'hygiène, de la sécurité et de la radioprotection.",
             listOf(
-                ExempleDemande("Radiopharmaceutique", "Exemple imposé par le livret"),
+                ExempleDemande("Préparation radiopharmaceutique", "Exemple imposé par le livret"),
                 ExempleDemande("Reconstitution d'anticancéreux", "Exemple imposé par le livret"),
-                ExempleDemande("Préparation au choix", "Ton activité courante compte, par exemple le conditionnement"),
+                ExempleDemande("Préparation au sein de la PUI", "Au choix : ton activité courante compte"),
             ),
             listOf(
                 "Décrivez la prescription : type de produit, caractéristiques, indications, composants et leur rôle.",
@@ -149,13 +149,13 @@ object Referentiel {
             "conditionnement",
         ),
         Competence(
-            "C5", 2, "Réaliser des analyses de contrôle qualité",
+            "C5", 2, "Réaliser des analyses adaptées pour contrôler la qualité des produits",
             "Avez-vous réalisé des analyses adaptées (physico-chimiques, biologiques, microbiologiques, de radioactivité) pour contrôler la qualité des produits ?",
-            "Trois exemples d'analyses de contrôle qualité sur les matières premières ou les produits fabriqués.",
+            "Pour chacun des trois exemples de C4, décrivez les analyses de contrôle de la qualité des produits (physico-chimiques, biologiques, microbiologiques, de radioactivité).",
             listOf(
-                ExempleDemande("Analyse au choix", "Matière première ou produit"),
-                ExempleDemande("Analyse au choix", "Une autre étape ou technique"),
-                ExempleDemande("Analyse au choix", "Idéalement avec une non-conformité"),
+                ExempleDemande("Contrôles de la préparation radiopharmaceutique", "Même préparation que C4 · Exemple 1"),
+                ExempleDemande("Contrôles de la reconstitution d'anticancéreux", "Même préparation que C4 · Exemple 2"),
+                ExempleDemande("Contrôles de la préparation au sein de la PUI", "Même préparation que C4 · Exemple 3"),
             ),
             listOf(
                 "Quels contrôles et vérifications préalables avant les analyses ? Des non-conformités ? Quelles mesures correctives ou préventives ?",
@@ -167,12 +167,12 @@ object Referentiel {
             "qualite",
         ),
         Competence(
-            "C6", 3, "Mettre à disposition les dispositifs médicaux stériles",
+            "C6", 3, "Mettre à disposition des dispositifs médicaux stériles et implantables",
             "Avez-vous réalisé la préparation et la délivrance des dispositifs médicaux stériles et implantables ?",
             "Deux exemples : l'analyse d'une demande de dispositifs médicaux stériles (avec anomalies le cas échéant), et un dispositif médical implantable.",
             listOf(
-                ExempleDemande("Demande de DM stériles", "Analyse de la demande, anomalies"),
-                ExempleDemande("DM implantable", "Exemple imposé par le livret"),
+                ExempleDemande("Analyse d'une demande de DM stériles", "Anomalies identifiées, le cas échéant"),
+                ExempleDemande("Dispositif médical implantable", "Exemple imposé par le livret"),
             ),
             listOf(
                 "Décrivez la demande ou la prescription. De quel type de dispositif s'agissait-il ?",
@@ -188,12 +188,12 @@ object Referentiel {
             "dmi",
         ),
         Competence(
-            "C7", 3, "Mettre en œuvre la stérilisation",
+            "C7", 3, "Mettre en œuvre les étapes du processus de stérilisation des dispositifs médicaux",
             "Avez-vous réalisé des opérations de stérilisation de dispositifs médicaux ?",
             "Deux exemples d'opérations de stérilisation, dont au moins un où vous avez traité des anomalies ou des écarts.",
             listOf(
                 ExempleDemande("Opération de stérilisation", "Étapes, paramètres, points critiques"),
-                ExempleDemande("Anomalie ou écart", "Un des deux exemples au moins"),
+                ExempleDemande("Traitement d'anomalies ou d'écarts", "Un des deux exemples au moins"),
             ),
             listOf(
                 "Décrivez l'opération : type de produit, équipements, étapes, paramètres, résultats attendus et points critiques.",
@@ -209,12 +209,12 @@ object Referentiel {
             "sterilisation",
         ),
         Competence(
-            "C8", 3, "Contrôler l'environnement en stérilisation",
+            "C8", 3, "Contrôler l'environnement et les équipements en stérilisation",
             "Avez-vous contrôlé l'environnement et les équipements en stérilisation afin de prévenir tout risque infectieux ?",
-            "Deux exemples de contrôles de l'environnement ou des équipements en stérilisation.",
+            "Pour chacun des deux exemples de C7, décrivez les contrôles de l'environnement et des équipements (zones de production, normes).",
             listOf(
-                ExempleDemande("Contrôle de l'environnement", "Zones de production, normes"),
-                ExempleDemande("Contrôle des équipements", "Idéalement avec une anomalie"),
+                ExempleDemande("Contrôles liés à la 1re stérilisation", "Même opération que C7 · Exemple 1"),
+                ExempleDemande("Contrôles liés à la 2e stérilisation", "Même opération que C7 · Exemple 2"),
             ),
             listOf(
                 "Quels contrôles des zones de production avez-vous réalisés ? Quelles normes devaient être respectées ?",
@@ -225,10 +225,10 @@ object Referentiel {
             "environnement",
         ),
         Competence(
-            "C9", 4, "Gérer les flux et les stocks",
+            "C9", 4, "Gérer les flux et les stocks de médicaments, de dispositifs et fluides médicaux",
             "Avez-vous géré les flux et les stocks de médicaments, dispositifs et fluides médicaux (PUI ou stocks des services) ?",
             "Un exemple de dysfonctionnement dans la gestion ou l'approvisionnement sur lequel vous êtes intervenue.",
-            listOf(ExempleDemande("Dysfonctionnement d'approvisionnement", "Rupture, erreur de stock, rappel de lot…")),
+            listOf(ExempleDemande("Dysfonctionnement de gestion ou d'approvisionnement", "Médicaments, dispositifs ou fluides médicaux")),
             listOf(
                 "À quel dysfonctionnement avez-vous été confrontée ?",
                 "Comment l'avez-vous identifié ?",
@@ -238,10 +238,10 @@ object Referentiel {
             "stocks",
         ),
         Competence(
-            "C10", 4, "Transmettre les informations dans l'équipe",
+            "C10", 4, "Transmettre des informations et données en lien avec la personne soignée",
             "Avez-vous organisé et coordonné votre activité au sein d'une équipe pluriprofessionnelle ou d'un réseau de professionnels ?",
             "Un exemple où vous avez transmis des informations sur une personne soignée à l'équipe, pour la coopération et la continuité de service.",
-            listOf(ExempleDemande("Transmission d'informations", "Coopération, continuité de service")),
+            listOf(ExempleDemande("Transmission d'informations", "Coopération et continuité de service")),
             listOf(
                 "Précisez le contexte et la thématique.",
                 "Quelles informations avez-vous transmises (pharmacien, équipe, services) et par quels moyens ? À quoi avez-vous été vigilante ?",
@@ -252,10 +252,10 @@ object Referentiel {
             "transmissions",
         ),
         Competence(
-            "C11", 4, "Accompagner les pairs et les personnes en formation",
+            "C11", 4, "Accompagner les pairs, les personnes en formation et les autres professionnels",
             "Avez-vous accompagné vos pairs, des personnes en formation et d'autres professionnels ?",
             "Un exemple où vous avez accueilli, accompagné et formé des personnes en formation ou des nouveaux arrivants.",
-            listOf(ExempleDemande("Accueil et formation", "Stagiaire, nouvel arrivant")),
+            listOf(ExempleDemande("Accueil et formation", "Personnes en formation ou nouveaux arrivants")),
             listOf(
                 "Comment avez-vous organisé l'accueil et l'intégration ?",
                 "Comment avez-vous accompagné ou supervisé les apprentissages ? À quoi avez-vous été vigilante ?",
@@ -271,8 +271,8 @@ object Referentiel {
             "Avez-vous participé à des travaux de recherche et/ou à des démarches d'amélioration des pratiques professionnelles ?",
             "Deux exemples : votre participation à des travaux de recherche ou d'amélioration des pratiques, et une situation où vous avez pris en compte les enjeux du numérique en santé.",
             listOf(
-                ExempleDemande("Recherche ou amélioration", "Participation à des travaux"),
-                ExempleDemande("Numérique en santé", "Exemple imposé par le livret"),
+                ExempleDemande("Recherche ou amélioration des pratiques", "Ta participation aux travaux"),
+                ExempleDemande("Enjeux du numérique en santé", "Exemple imposé par le livret"),
             ),
             listOf(
                 "Comment recherchez-vous des ressources documentaires ou des publications, y compris européennes et internationales ? Pour quels objectifs ?",
@@ -286,10 +286,10 @@ object Referentiel {
             "recherche",
         ),
         Competence(
-            "C13", 5, "Mettre en œuvre l'amélioration continue",
+            "C13", 5, "Mettre en œuvre le processus d'amélioration continue de la qualité",
             "Avez-vous mis en œuvre des actions d'amélioration continue de la qualité et/ou de gestion des risques ?",
             "Un exemple d'actions correctives ou d'amélioration de la qualité que vous avez mises en place.",
-            listOf(ExempleDemande("Action qualité", "Corrective ou d'amélioration")),
+            listOf(ExempleDemande("Action corrective ou d'amélioration", "Amélioration de la qualité")),
             listOf(
                 "Expliquez votre action corrective ou d'amélioration pour traiter une non-conformité, dans le respect des règles de vigilance. Justifiez votre démarche.",
                 "Quelle était précisément cette non-conformité ?",
@@ -308,7 +308,7 @@ object Referentiel {
         (1..c.nbExemples).map { Cadre("${c.code}-$it", c, it) }
     }
 
-    /** Les items de structure conseillés par le livret pour chaque exemple. */
+    /** Items pour structurer chaque exemple. */
     val planConseille = listOf(
         "Objectifs", "Ressources et méthodes", "Tâches réalisées", "Contraintes",
         "Résultats", "Problèmes rencontrés",

@@ -152,7 +152,7 @@ fun EcranParcours(vm: AppViewModel, etat: Etat) {
                         Text(
                             buildString {
                                 append(if (appl.isEmpty()) "Rien à écrire" else if (faits == 0) "Pas commencé" else "$faits rédigé${if (faits > 1) "s" else ""} sur ${appl.size}")
-                                if (nonExercees.isNotEmpty()) append(" · ${nonExercees.joinToString { it.code }} non exercée${if (nonExercees.size > 1) "s" else ""}")
+                                if (nonExercees.isNotEmpty()) append(" · « Non » pour ${nonExercees.joinToString { it.code }}")
                             },
                             style = MaterialTheme.typography.labelSmall,
                         )
@@ -379,7 +379,7 @@ fun FicheExemple(vm: AppViewModel, etat: Etat, cadre: Cadre, onFermer: () -> Uni
             }
             Text("Coche une question quand ton texte y répond.", style = MaterialTheme.typography.labelSmall)
             if (cadre.competence != null) {
-                Text("Plan conseillé par le livret", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Pour structurer ton exemple", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Referentiel.planConseille.forEach { Etiquette(it) }
                 }

@@ -197,17 +197,17 @@ object Jeu {
     /** L'album « Pilou au travail » : une scène par compétence, plus quelques moments. */
     fun album(etat: Etat): List<SceneAlbum> {
         val noms = mapOf(
-            "delivrance" to "Au comptoir", "conciliation" to "Conciliation", "entretien" to "En entretien",
-            "conditionnement" to "Au conditionnement", "qualite" to "Contrôle qualité", "dmi" to "Traçabilité DMI",
-            "sterilisation" to "À l'autoclave", "environnement" to "Contrôle d'environnement", "stocks" to "Rangement des stocks",
-            "transmissions" to "Transmissions", "formation" to "Tutrice", "recherche" to "Recherche", "amelioration" to "Action qualité",
+            "delivrance" to "À la délivrance", "conciliation" to "Bilan médicamenteux", "entretien" to "Éducation thérapeutique",
+            "conditionnement" to "Aux préparations", "qualite" to "Analyses de contrôle", "dmi" to "Dispositifs stériles et implantables",
+            "sterilisation" to "Stérilisation", "environnement" to "Environnement et équipements", "stocks" to "Flux et stocks",
+            "transmissions" to "Transmission des informations", "formation" to "Tutorat", "recherche" to "Recherche et veille", "amelioration" to "Amélioration continue",
         )
         val l = mutableListOf(SceneAlbum("projet", "Rêve de diplôme", "Projet", estRedige(etatCadre(etat, "projet")), "Rédiger le projet professionnel"))
         for (c in Referentiel.competences) {
             val d = Referentiel.domaine(c.domaine)
             l += SceneAlbum(
                 c.scene, noms[c.scene] ?: c.titre, "Domaine ${d.numero} · ${d.court}", competenceTerminee(etat, c.code),
-                if (competenceNonExercee(etat, c.code)) "${c.code} non exercée" else "Terminer ${c.code}",
+                if (competenceNonExercee(etat, c.code)) "« Non » coché pour ${c.code}" else "Terminer ${c.code}",
             )
         }
         for ((id, nom, seuil) in POSTES) {

@@ -176,8 +176,8 @@ class JeuTest {
     @Test
     fun leLivretSuitLesConsignes() {
         val c4 = Referentiel.competence("C4")!!
-        assertEquals(listOf("Radiopharmaceutique", "Reconstitution d'anticancéreux", "Préparation au choix"), c4.exemples.map { it.nom })
-        assertEquals("C4 · Exemple 1 · Radiopharmaceutique", Referentiel.cadre("C4-1")!!.libelle)
+        assertEquals(listOf("Préparation radiopharmaceutique", "Reconstitution d'anticancéreux", "Préparation au sein de la PUI"), c4.exemples.map { it.nom })
+        assertEquals("C4 · Exemple 1 · Préparation radiopharmaceutique", Referentiel.cadre("C4-1")!!.libelle)
         assertTrue(Referentiel.competences.all { it.questions.last().startsWith("Quelles compétences") })
         assertEquals(13, Referentiel.competences.map { it.scene }.toSet().size)
     }
