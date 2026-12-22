@@ -76,7 +76,16 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
                 if (t != null) {
                     Text("Téléchargement…", style = MaterialTheme.typography.labelSmall)
                     Barre(t)
-                } else Button(onClick = { vm.installerMaj() }) { Text("Mettre à jour") }
+                } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { vm.installerMaj() }) { Text("Mettre à jour") }
+                    val echec by vm.majEnEchec.collectAsStateWithLifecycle()
+                    if (echec) {
+                        val contexte = androidx.compose.ui.platform.LocalContext.current
+                        TextButton(onClick = {
+                            contexte.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(fr.capvae.update.MiseAJour.pageVersions)))
+                        }) { Text("Télécharger à la main") }
+                    }
+                }
             }
         }
 

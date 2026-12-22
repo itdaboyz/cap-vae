@@ -36,6 +36,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val message = MutableStateFlow<String?>(null)
     val nouvelleVersion = MutableStateFlow<Version?>(null)
     val telechargement = MutableStateFlow<Float?>(null)
+    /** Vrai après un échec de mise à jour : on propose alors de la télécharger à la main. */
+    val majEnEchec = MutableStateFlow(false)
 
     fun aujourdHui(): LocalDate = LocalDate.now()
 
@@ -320,9 +322,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             telechargement.value = 0f
+            majEnEchec.value = false
             runCatching { MiseAJour.installer(ctx, v) { p -> telechargement.value = p } }
-                .onFailure { message.value = it.message ?: "Mise à jour impossible." }
+                .onFailure { echecMaj(it.message ?: "Mise à jour impossible.") }
             telechargement.value = null
         }
+    }
+
+    fun echecMaj(texte: String) {
+        message.value = texte
+        majEnEchec.value = true
     }
 }
