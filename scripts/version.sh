@@ -5,6 +5,7 @@
 #   fix:, perf:, ...     -> correctif
 #   feat!: / BREAKING CHANGE -> version majeure (mineure tant qu'on est en 0.x)
 #   docs:, test:, ci:, chore:, build:, style:, refactor: seuls -> pas de nouvelle version
+#   pied « Release-As: X.Y.Z » -> cette version exactement
 # Écrit dans $GITHUB_OUTPUT (ou sur la sortie standard) : version, tag, code, notes.
 set -euo pipefail
 
@@ -62,6 +63,11 @@ else
 fi
 
 if [ "$niveau" -eq 0 ]; then version=""; else version="$maj.$min.$cor"; fi
+# Version imposée par un pied de commit « Release-As: X.Y.Z » (par exemple pour passer en 1.0.0).
+force=$(grep -oE '^Release-As: [0-9]+\.[0-9]+\.[0-9]+' <<< "$corps" | head -n1 | cut -d' ' -f2 || true)
+if [ -n "$force" ]; then
+  version="$force"; IFS=. read -r maj min cor <<< "$force"
+fi
 code=$(( maj * 1000000 + min * 1000 + cor ))
 
 notes=""

@@ -30,6 +30,16 @@ class Store private constructor(private val fichier: File) {
         tmp.renameTo(fichier)
     }
 
+    /** Le contenu à sauvegarder dans un fichier choisi par l'utilisatrice. */
+    fun exporter(): String = json.encodeToString(Etat.serializer(), _etat.value.copy(enCours = null))
+
+    /** Relit une sauvegarde. Garde le fichier Word suivi sur ce téléphone. Lève une exception si le fichier n'est pas une sauvegarde. */
+    fun importer(texte: String) {
+        val lu = json.decodeFromString(Etat.serializer(), texte)
+        require(lu.accueilFait || lu.seances.isNotEmpty() || lu.prenom.isNotBlank()) { "Ce fichier n'est pas une sauvegarde de Cap VAE." }
+        maj { actuel -> lu.copy(docUri = actuel.docUri, docNom = actuel.docNom, enCours = null) }
+    }
+
     companion object {
         @Volatile private var instance: Store? = null
         fun get(context: Context): Store = instance ?: synchronized(this) {

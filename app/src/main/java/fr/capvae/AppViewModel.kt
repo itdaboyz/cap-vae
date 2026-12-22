@@ -303,6 +303,41 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun reglages(f: (Etat) -> Etat) = store.maj(f)
 
+    // ---------- Mes données ----------
+
+    fun nomSauvegarde(): String = "cap-vae-sauvegarde-${aujourdHui()}.json"
+
+    fun sauvegarder(uri: Uri) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    getApplication<Application>().contentResolver.openOutputStream(uri, "wt")!!.use { it.write(store.exporter().toByteArray()) }
+                }.isSuccess
+            }
+            message.value = if (ok) "Sauvegarde enregistrée. Range-la en lieu sûr !" else "La sauvegarde n'a pas pu être écrite."
+        }
+    }
+
+    fun restaurer(uri: Uri) {
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    val texte = getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                    store.importer(texte)
+                }
+            }
+            message.value = if (r.isSuccess) "Sauvegarde restaurée : Pilou a tout retrouvé !" else "Ce fichier n'est pas une sauvegarde de Cap VAE."
+            if (r.isSuccess) appliquerIcone()
+        }
+    }
+
+    fun toutEffacer() {
+        Rappels.annulerFinSeance(getApplication())
+        fichierCopie().delete()
+        store.maj { Etat() }
+        appliquerIcone()
+    }
+
     fun terminerAccueil(prenom: String, dateDepot: String?) {
         store.maj { it.copy(prenom = prenom.trim(), dateDepot = dateDepot, accueilFait = true) }
         validerDepart()

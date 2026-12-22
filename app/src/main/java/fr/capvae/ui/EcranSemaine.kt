@@ -33,17 +33,18 @@ import java.time.LocalTime
 import java.util.Locale
 
 @Composable
-fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages: () -> Unit, onBoutique: () -> Unit = {}) {
+fun EcranSemaine(vm: AppViewModel, etat: Etat, onReglages: () -> Unit, onBoutique: () -> Unit = {}) {
     val aujourdHui = vm.aujourdHui()
     val semaine = Jeu.semaineCourante(etat, aujourdHui)
     val nouvelleVersion by vm.nouvelleVersion.collectAsStateWithLifecycle()
     val telechargement by vm.telechargement.collectAsStateWithLifecycle()
     var modifier by remember { mutableStateOf(false) }
     var noteOuverte by remember { mutableStateOf(false) }
+    var feuilleSeance by remember { mutableStateOf(false) }
 
     val lundi = Jeu.lundi(aujourdHui)
     val fmt = DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH)
-    val salut = when (LocalTime.now().hour) { in 5..11 -> "Bonjour"; in 12..17 -> "Bon après-midi"; else -> "Bonsoir" }
+    val salut = if (LocalTime.now().hour in 5..17) "Bonjour" else "Bonsoir"
     val serie = Jeu.serie(etat, aujourdHui)
     val obligatoires = semaine?.objectifs?.filter { !it.bonus }.orEmpty()
     val faits = if (semaine == null) 0 else obligatoires.count { Jeu.progression(etat, semaine, it).fait }
@@ -52,8 +53,9 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
     val xp = Jeu.xp(etat)
     val niveau = Jeu.niveau(xp)
 
+    Box(Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -66,7 +68,7 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
                 Text(
-                    "Livret à ${(Jeu.progressionLivret(etat) * 100).toInt()} % · ${fr.capvae.logic.Boutique.titreDe(etat)}",
+                    "Livret à ${(Jeu.progressionLivret(etat) * 100).toInt()} % · ${pluriel(Jeu.cadresRediges(etat).size, "exemple")} sur ${Jeu.cadresApplicables(etat).size}",
                     fontSize = 12.sp, color = Couleurs.roseFonce, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
@@ -74,7 +76,7 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
             IconButton(onClick = onReglages) { Icon(Icons.Outlined.Settings, "Réglages", tint = Couleurs.texte2) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Pastille("$serie sem.", Couleurs.ambreFond, Color(0xFFB4432F), Icons.Outlined.LocalFireDepartment)
+            Pastille(pluriel(serie, "semaine"), Couleurs.ambreFond, Color(0xFFB4432F), Icons.Outlined.LocalFireDepartment)
             SoldeGelules(fr.capvae.logic.Boutique.solde(etat), onClick = onBoutique)
         }
 
@@ -110,29 +112,24 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
                 phrases[iPhrase % phrases.size], Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp), taille = 15.sp, vibrer = etat.vibrations,
             )
             fr.capvae.ui.pilou.ScenePilouVivante(
-                scene, etat.apparence(), Modifier.fillMaxWidth().padding(top = 8.dp),
+                scene, etat.apparence(), Modifier.fillMaxWidth(0.84f).align(Alignment.CenterHorizontally).padding(top = 6.dp),
                 fond = if (scene == "nuit") Color(0xFF312E81) else Couleurs.roseFond,
                 onToucher = { iPhrase = (iPhrase + 1) % phrases.size },
             )
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Niv. ${niveau.niveau}", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-            Barre(niveau.xpDansNiveau.toFloat() / niveau.xpPourSuivant, Couleurs.rose, 8.dp, Modifier.weight(1f))
-            Text("${niveau.xpDansNiveau} / ${niveau.xpPourSuivant} XP", style = MaterialTheme.typography.labelSmall)
-        }
-
-        Text(
-            when {
-                semaine?.joker == true -> "Joker utilisé cette semaine : ta série est protégée."
-                validee -> "Semaine validée ! Ta série passe à ${pluriel(serie, "semaine")}."
-                else -> "Encore ${pluriel(obligatoires.size - faits, "objectif")} pour valider ta semaine (${pluriel(joursRestants + 1, "jour")} restant${if (joursRestants > 0) "s" else ""})."
-            },
-            fontSize = 13.sp, color = if (validee) Couleurs.violet else Couleurs.texte2, fontWeight = FontWeight.SemiBold,
-        )
-
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TitreSection("Mes objectifs · $faits sur ${obligatoires.size}", Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                TitreSection("Mes objectifs · $faits sur ${obligatoires.size}")
+                Text(
+                    when {
+                        semaine?.joker == true -> "Joker utilisé : ta série est protégée"
+                        validee -> "Semaine validée ! Série de ${pluriel(serie, "semaine")}"
+                        else -> "${pluriel(joursRestants + 1, "jour")} restant${if (joursRestants > 0) "s" else ""}"
+                    },
+                    fontSize = 12.sp, color = if (validee) Couleurs.violet else Couleurs.texte2, fontWeight = FontWeight.SemiBold,
+                )
+            }
             TextButton(onClick = { modifier = true }) { Text("Modifier") }
         }
 
@@ -146,27 +143,17 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
             }
         }
 
-        Button(
-            onClick = onSeance,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(999.dp),
-        ) {
-            Icon(Icons.Outlined.Edit, null)
-            Spacer(Modifier.width(8.dp))
-            Text("Lancer une séance d'écriture", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-        OutlinedButton(
-            onClick = { noteOuverte = true },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(999.dp),
-        ) {
-            Icon(Icons.Outlined.Lightbulb, null)
-            Spacer(Modifier.width(8.dp))
-            Text("Noter une idée de situation")
-        }
+    }
+    BarreEcrire(
+        etat.dureeHabituelle,
+        Modifier.align(Alignment.BottomCenter),
+        onEcrire = { feuilleSeance = true },
+        onIdee = { noteOuverte = true },
+    )
     }
 
     if (modifier && semaine != null) DialogueObjectifs(vm, etat, semaine.objectifs, onFermer = { modifier = false })
+    if (feuilleSeance) FeuilleSeance(vm, etat, onFermer = { feuilleSeance = false })
     if (noteOuverte) DialogueNote(onFermer = { noteOuverte = false }, onValider = { t, c -> vm.ajouterNote(t, c); noteOuverte = false })
 }
 
@@ -255,7 +242,7 @@ fun DialogueObjectifs(vm: AppViewModel, etat: Etat, objectifs: List<Objectif>, o
                     TextButton(onClick = { vm.ajouterObjectif(Objectif("caracteres", TypeObjectif.CARACTERES, 1500)) }) { Text("+ Écrire 1500 caractères") }
                 }
                 if (objectifs.none { it.type == TypeObjectif.NOTES }) {
-                    TextButton(onClick = { vm.ajouterObjectif(Objectif("notes", TypeObjectif.NOTES, 2)) }) { Text("+ Noter 2 idées de situations") }
+                    TextButton(onClick = { vm.ajouterObjectif(Objectif("notes", TypeObjectif.NOTES, 2)) }) { Text("+ Noter 2 idées") }
                 }
             }
         },
@@ -270,7 +257,7 @@ fun DialogueNote(onFermer: () -> Unit, onValider: (String, String?) -> Unit) {
         onDismissRequest = onFermer,
         confirmButton = { TextButton(onClick = { onValider(texte, competence) }, enabled = texte.isNotBlank()) { Text("Noter") } },
         dismissButton = { TextButton(onClick = onFermer) { Text("Annuler") } },
-        title = { Text("Une idée de situation") },
+        title = { Text("Noter une idée") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Une situation vécue au travail qui pourrait servir d'exemple. Quelques mots suffisent, sans nom de patient ni de collègue.", style = MaterialTheme.typography.labelSmall)
@@ -284,4 +271,34 @@ fun DialogueNote(onFermer: () -> Unit, onValider: (String, String?) -> Unit) {
             }
         },
     )
+}
+
+/** Bouton fixe en bas de l'accueil : « Écrire » et la durée, qui ouvrent la feuille de séance ; l'ampoule note une idée. */
+@Composable
+fun BarreEcrire(duree: Int, modifier: Modifier = Modifier, onEcrire: () -> Unit, onIdee: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth()
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Couleurs.fond.copy(alpha = 0f), Couleurs.fond, Couleurs.fond)))
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Surface(onClick = onIdee, shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.5.dp, Couleurs.vertClair), shadowElevation = 2.dp, modifier = Modifier.size(52.dp)) {
+            Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Lightbulb, "Noter une idée", tint = Couleurs.rose) }
+        }
+        Surface(onClick = onEcrire, shape = RoundedCornerShape(999.dp), color = Couleurs.rose, contentColor = Color.White, shadowElevation = 6.dp, modifier = Modifier.weight(1f).height(54.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Écrire", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                }
+                Box(Modifier.width(1.dp).height(28.dp).background(Color.White.copy(alpha = 0.4f)))
+                Row(Modifier.padding(start = 14.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (duree > 0) "$duree min" else "Libre", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Icon(Icons.Outlined.ExpandMore, "Choisir le temps", modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
 }

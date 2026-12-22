@@ -105,7 +105,7 @@ object Badges {
             Badge("marathon", "Marathon", "Une séance de 90 minutes ou plus", E, seances.any { it.minutes >= 90 }, peau = "fer"),
             Badge("pile", "Pile 1500", "Un cadre entre 1 490 et 1 500 caractères", E, caracteres.any { it in 1490..MAX_CARACTERES }, peau = "vitamine_c"),
             Badge("relectrice", "Relectrice", "5 relectures faites", E, relectures >= 5, peau = "omeprazole"),
-            Badge("idees", "Boîte à idées", "10 idées de situations notées", E, etat.notes.size >= 10, peau = "phloroglucinol"),
+            Badge("idees", "Boîte à idées", "10 idées notées", E, etat.notes.size >= 10, peau = "phloroglucinol"),
 
             Badge("reguliere", "Régulière", "3 séances dans la même semaine", R, parSemaine.values.any { l -> l.count { it.minutes >= 20 } >= 3 }),
             Badge("serie3", "3 semaines", "3 semaines validées d'affilée", R, Jeu.meilleureSerie(etat) >= 3, peau = "ibuprofene"),

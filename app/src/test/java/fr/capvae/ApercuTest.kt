@@ -74,6 +74,8 @@ class ApercuTest {
     }
 
     @Test fun semaine() = capture("1-semaine") { EcranSemaine(vm, exemple, {}, {}) }
+    @Config(qualifiers = "w390dp-h1900dp-xxhdpi")
+    @Test fun reglages() = capture("12-reglages") { EcranReglages(vm, exemple.copy(docNom = "Livret2_DEPPH.docx"), SnackbarHostState(), {}) }
     @Test fun seance() = capture("2-seance") {
         EcranSeance(vm, exemple.copy(enCours = SeanceEnCours(System.currentTimeMillis() - 380_000, 25, "C7-1")), SnackbarHostState())
     }

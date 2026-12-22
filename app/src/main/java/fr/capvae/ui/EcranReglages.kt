@@ -57,57 +57,172 @@ fun ChampDate(libelle: String, valeur: String?, onChange: (String?) -> Unit) {
     }
 }
 
+/** Liens utiles affichés dans les réglages. */
+private val LIENS = listOf(
+    Triple("Le livret 2 officiel", "Le dossier de validation et sa notice, sur le site de l'ASP", "https://vae.asp-public.fr/"),
+    Triple("DRIEETS Île-de-France", "Écrire pour les dates de session et les questions sur ta VAE", "mailto:drieets-idf.de-vae-pph@drieets.gouv.fr"),
+    Triple("Accompagnement CFPPH (AP-HP)", "Préparation à la rédaction du livret 2", "https://cfdc.aphp.fr/cfpph/"),
+)
+
+@Composable
+private fun SectionReglages(titre: String, contenu: @Composable ColumnScope.() -> Unit) {
+    Text(titre.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Couleurs.roseFonce, modifier = Modifier.padding(top = 6.dp))
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = contenu,
+    )
+}
+
+@Composable
+private fun LigneReglage(titre: String, sous: String? = null, droite: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(titre, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            if (sous != null) Text(sous, fontSize = 12.sp, color = Couleurs.texte2)
+        }
+        droite()
+    }
+}
+
+@Composable
+private fun PlusMoins(valeur: String, onMoins: () -> Unit, onPlus: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalIconButton(onClick = onMoins, modifier = Modifier.size(34.dp)) { Text("−", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+        Text(valeur, Modifier.widthIn(min = 44.dp), fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        FilledTonalIconButton(onClick = onPlus, modifier = Modifier.size(34.dp)) { Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+private val JOURS = listOf("L", "M", "M", "J", "V", "S", "D")
+private val NOMS_JOURS = listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+
 @Composable
 fun EcranReglages(vm: AppViewModel, etat: Etat, snackbar: SnackbarHostState, onRetour: () -> Unit) {
-    BackHandler(onBack = onRetour)
     var prenom by remember { mutableStateOf(etat.prenom) }
+    val retour = { vm.reglages { it.copy(prenom = prenom.trim()) }; onRetour() }
+    BackHandler(onBack = retour)
+    val contexte = androidx.compose.ui.platform.LocalContext.current
+    var confirmerRestauration by remember { mutableStateOf<android.net.Uri?>(null) }
+    var confirmerEffacement by remember { mutableStateOf(false) }
+    val sauvegarde = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) vm.sauvegarder(uri) }
+    val restauration = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> confirmerRestauration = uri }
+    val livret = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.choisirDocument(uri, persistant = true) }
+
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, containerColor = Couleurs.fond) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { vm.reglages { it.copy(prenom = prenom.trim()) }; onRetour() }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Retour")
-                }
+                IconButton(onClick = retour) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Retour") }
                 Text("Réglages", style = MaterialTheme.typography.titleLarge)
             }
-            OutlinedTextField(prenom, { prenom = it }, Modifier.fillMaxWidth(), label = { Text("Prénom") }, singleLine = true)
-            ChampDate("Date de dépôt visée", etat.dateDepot) { d -> vm.reglages { it.copy(dateDepot = d) } }
-            Text("Elle figure normalement dans ton courrier de recevabilité. L'appli s'en sert pour te proposer un rythme.",
-                style = MaterialTheme.typography.labelSmall)
 
-            HorizontalDivider()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Petites vibrations quand Pilou parle", Modifier.weight(1f))
-                Switch(etat.vibrations, { v -> vm.reglages { it.copy(vibrations = v) } })
+            SectionReglages("Moi") {
+                OutlinedTextField(prenom, { prenom = it }, Modifier.fillMaxWidth(), label = { Text("Prénom") }, singleLine = true)
+                ChampDate("Date de dépôt visée", etat.dateDepot) { d -> vm.reglages { it.copy(dateDepot = d) } }
+                Text("Elle figure normalement dans ton courrier de recevabilité. L'appli s'en sert pour te proposer un rythme.", fontSize = 12.sp, color = Couleurs.texte2)
             }
 
-            HorizontalDivider()
-            Text("Rappels", style = MaterialTheme.typography.titleMedium)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Rappels de la semaine", Modifier.weight(1f))
-                Switch(etat.rappelsActifs, { v -> vm.reglages { it.copy(rappelsActifs = v) } })
-            }
-            Text("Lundi pour les objectifs, jeudi soir si tu as pris du retard, dimanche après-midi si ta semaine n'est pas validée.",
-                style = MaterialTheme.typography.labelSmall)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Heure du rappel du jeudi : ${etat.rappelHeure} h", Modifier.weight(1f))
-                IconButton(onClick = { vm.reglages { it.copy(rappelHeure = (it.rappelHeure - 1).coerceAtLeast(7)) } }) { Text("−", fontSize = 20.sp) }
-                IconButton(onClick = { vm.reglages { it.copy(rappelHeure = (it.rappelHeure + 1).coerceAtMost(22)) } }) { Text("+", fontSize = 20.sp) }
+            SectionReglages("Mon écriture") {
+                Text("Durée habituelle d'une séance", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DUREES.forEach { d -> PastilleChoix(if (d > 0) "$d" else "Libre", etat.dureeHabituelle == d, Modifier.weight(1f)) { vm.reglages { it.copy(dureeHabituelle = d) } } }
+                }
+                HorizontalDivider(color = Couleurs.trait)
+                val conseillees = Jeu.seancesConseillees(etat, Jeu.lundi(vm.aujourdHui()))
+                val seances = etat.seancesParSemaine ?: conseillees
+                LigneReglage("Séances par semaine", if (etat.seancesParSemaine == null) "Proposé selon ton rythme, change-le si tu préfères" else "Proposé chaque lundi dans tes objectifs") {
+                    PlusMoins("$seances",
+                        onMoins = { vm.reglages { it.copy(seancesParSemaine = (seances - 1).coerceAtLeast(1)) } },
+                        onPlus = { vm.reglages { it.copy(seancesParSemaine = (seances + 1).coerceAtMost(7)) } })
+                }
+                HorizontalDivider(color = Couleurs.trait)
+                Text("Mon jour d'écriture", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    JOURS.forEachIndexed { i, j -> PastilleChoix(j, etat.jourEcriture == i + 1, Modifier.weight(1f)) { vm.reglages { it.copy(jourEcriture = i + 1) } } }
+                }
+                val veille = NOMS_JOURS[(etat.jourEcriture + 5) % 7]
+                LigneReglage("Heure de la relance", "Pilou te relance le $veille à ${etat.rappelHeure} h si ta semaine n'est pas validée") {
+                    PlusMoins("${etat.rappelHeure} h",
+                        onMoins = { vm.reglages { it.copy(rappelHeure = (it.rappelHeure - 1).coerceAtLeast(7)) } },
+                        onPlus = { vm.reglages { it.copy(rappelHeure = (it.rappelHeure + 1).coerceAtMost(22)) } })
+                }
             }
 
-            HorizontalDivider()
-            Text("Application", style = MaterialTheme.typography.titleMedium)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Outlined.Explore, null, tint = Couleurs.vert)
-                Text("Cap VAE ${BuildConfig.VERSION_NAME}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                OutlinedButton(onClick = { vm.verifierMaj(silencieux = false) }, shape = RoundedCornerShape(999.dp)) { Text("Vérifier") }
+            SectionReglages("Mon livret Word") {
+                LigneReglage(etat.docNom ?: "Aucun fichier choisi", etat.lectures.lastOrNull()?.let { "Relu le ${java.time.Instant.ofEpochMilli(it.date).atZone(Jeu.zone).toLocalDate().let { d -> "%02d/%02d".format(d.dayOfMonth, d.monthValue) }} · ${it.reperes} cadres repérés" }) {
+                    TextButton(onClick = { livret.launch(arrayOf(MIME_DOCX)) }) { Text(if (etat.docNom == null) "Choisir" else "Changer") }
+                }
             }
-            Text("Les mises à jour viennent des versions publiées sur GitHub. Toutes tes données restent sur ce téléphone.",
-                style = MaterialTheme.typography.labelSmall)
+
+            SectionReglages("Pilou et rappels") {
+                LigneReglage("Petites vibrations quand Pilou parle") { Switch(etat.vibrations, { v -> vm.reglages { it.copy(vibrations = v) } }) }
+                LigneReglage("Rappels de la semaine", "Lundi, la veille de ton jour d'écriture, dimanche si la semaine n'est pas validée") {
+                    Switch(etat.rappelsActifs, { v -> vm.reglages { it.copy(rappelsActifs = v) } })
+                }
+                LigneReglage("Nouvelles versions", "Une notification quand une mise à jour sort") {
+                    Switch(etat.notifVersions, { v -> vm.reglages { it.copy(notifVersions = v) } })
+                }
+            }
+
+            SectionReglages("Mes données") {
+                LigneReglage("Sauvegarder", "Un fichier à ranger où tu veux : Drive, OneDrive, mail…") {
+                    OutlinedButton(onClick = { sauvegarde.launch(vm.nomSauvegarde()) }, shape = RoundedCornerShape(999.dp)) { Text("Sauvegarder") }
+                }
+                LigneReglage("Restaurer", "Reprendre une sauvegarde, par exemple sur un nouveau téléphone") {
+                    OutlinedButton(onClick = { restauration.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }, shape = RoundedCornerShape(999.dp)) { Text("Restaurer") }
+                }
+                HorizontalDivider(color = Couleurs.trait)
+                TextButton(onClick = { confirmerEffacement = true }, contentPadding = PaddingValues(0.dp)) {
+                    Text("Tout effacer", color = Couleurs.rouge, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            SectionReglages("Liens utiles") {
+                LIENS.forEachIndexed { i, (titre, sous, url) ->
+                    if (i > 0) HorizontalDivider(color = Couleurs.trait)
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            runCatching { contexte.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(titre, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Couleurs.rose)
+                            Text(sous, fontSize = 12.sp, color = Couleurs.texte2)
+                        }
+                        Text("↗", color = Couleurs.texte2, fontSize = 16.sp)
+                    }
+                }
+            }
+
+            SectionReglages("Application") {
+                LigneReglage("Cap VAE ${BuildConfig.VERSION_NAME}", "Toutes tes données restent sur ce téléphone. Les mises à jour viennent de GitHub.") {
+                    OutlinedButton(onClick = { vm.verifierMaj(silencieux = false) }, shape = RoundedCornerShape(999.dp)) { Text("Vérifier") }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
         }
     }
+
+    confirmerRestauration?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { confirmerRestauration = null },
+            confirmButton = { TextButton(onClick = { vm.restaurer(uri); confirmerRestauration = null }) { Text("Restaurer") } },
+            dismissButton = { TextButton(onClick = { confirmerRestauration = null }) { Text("Annuler") } },
+            title = { Text("Restaurer cette sauvegarde ?") },
+            text = { Text("Ce qui est dans l'appli sera remplacé par le contenu de la sauvegarde.") },
+        )
+    }
+    if (confirmerEffacement) AlertDialog(
+        onDismissRequest = { confirmerEffacement = false },
+        confirmButton = { TextButton(onClick = { confirmerEffacement = false; vm.toutEffacer(); onRetour() }) { Text("Tout effacer", color = Couleurs.rouge) } },
+        dismissButton = { TextButton(onClick = { confirmerEffacement = false }) { Text("Annuler") } },
+        title = { Text("Tout effacer ?") },
+        text = { Text("Séances, idées, gélules, achats et réglages : tout repart de zéro. Pense à sauvegarder avant si tu veux garder une copie.") },
+    )
 }
 
 /** Premier lancement en 3 étapes : Pilou se présente, on repère ce qui est déjà écrit, puis c'est parti. */

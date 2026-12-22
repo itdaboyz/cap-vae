@@ -28,49 +28,75 @@ import fr.capvae.logic.Jeu
 import fr.capvae.model.Referentiel
 import kotlinx.coroutines.delay
 
-private val durees = listOf(25 to "25 min", 10 to "Sprint 10 min", null to "Libre")
+/** Durées proposées, en minutes (0 = libre). */
+val DUREES = listOf(10, 15, 25, 45, 0)
 
+/** Feuille de séance : combien de temps, sur quoi, puis c'est parti. Réglée par défaut sur la durée habituelle. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EcranPreparerSeance(vm: AppViewModel, etat: Etat, onFermer: () -> Unit) {
-    BackHandler(onBack = onFermer)
+fun FeuilleSeance(vm: AppViewModel, etat: Etat, onFermer: () -> Unit) {
     val semaine = Jeu.semaineCourante(etat, vm.aujourdHui())
     // Par défaut : le premier exemple à rédiger des objectifs de la semaine.
     val parDefaut = semaine?.objectifs?.firstOrNull { o ->
         o.type == TypeObjectif.REDIGER && !Jeu.progression(etat, semaine, o).fait
     }?.cadreId ?: Jeu.suggestions(etat).firstOrNull()?.cadreId
-    var duree by remember { mutableStateOf<Int?>(25) }
+    var duree by remember { mutableIntStateOf(etat.dureeHabituelle) }
     var cadre by remember { mutableStateOf(parDefaut) }
     var choix by remember { mutableStateOf(false) }
 
-    Column(
-        Modifier.fillMaxSize().background(Couleurs.fond).systemBarsPadding().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onFermer) { Icon(Icons.Outlined.Close, "Fermer") }
-            Text("Nouvelle séance", style = MaterialTheme.typography.titleLarge)
-        }
-        Text("Durée", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            durees.forEach { (d, l) -> FilterChip(selected = duree == d, onClick = { duree = d }, label = { Text(l) }) }
-        }
-        Text("Sur quoi tu écris ?", style = MaterialTheme.typography.titleMedium)
-        Carte(Modifier.fillMaxWidth().clickable { choix = true }) {
+    ModalBottomSheet(onDismissRequest = onFermer, containerColor = Couleurs.fond, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text("Combien de temps ?", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DUREES.forEach { d -> PastilleChoix(if (d > 0) "$d" else "Libre", duree == d, Modifier.weight(1f)) { duree = d } }
+            }
+            Text("En minutes. Ta durée habituelle se règle dans les réglages.", style = MaterialTheme.typography.labelSmall)
+            Text("Sur quoi tu écris ?", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
             val c = cadre?.let { Referentiel.cadre(it) }
-            Text(c?.libelle ?: "Rien de précis", fontWeight = FontWeight.Bold)
-            Text(c?.demande?.sous ?: c?.competence?.titre ?: if (c != null) "Ton projet et tes motivations" else "Relecture, pièces justificatives…", style = MaterialTheme.typography.labelSmall)
-            Text("Changer", color = Couleurs.vert, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White)
+                    .border(2.dp, Couleurs.rose, RoundedCornerShape(16.dp)).clickable { choix = true }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    if (c != null && c.id == parDefaut) Text("SUGGÉRÉ", color = Couleurs.peche, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                    Text(c?.libelle ?: "Rien de précis", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text(
+                        if (c != null) "${Jeu.etatCadre(etat, c.id).caracteres} / ${fr.capvae.model.MAX_CARACTERES} caractères" else "Relecture, pièces justificatives…",
+                        fontSize = 12.sp, color = Couleurs.texte2,
+                    )
+                }
+                Text("Changer", color = Couleurs.rose, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+            Text("Écris dans ton livret Word, comme d'habitude. À la fin, l'appli relit le fichier et compte tes caractères.",
+                style = MaterialTheme.typography.labelSmall)
+            Button(
+                onClick = { vm.demarrerSeance(duree.takeIf { it > 0 }, cadre); onFermer() },
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(999.dp),
+            ) {
+                Icon(Icons.Outlined.Edit, null)
+                Spacer(Modifier.width(8.dp))
+                Text(if (duree > 0) "C'est parti · $duree min" else "C'est parti", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
         }
-        Text("Écris dans ton livret Word, comme d'habitude. À la fin, l'appli relit le fichier et compte tes caractères.",
-            style = MaterialTheme.typography.labelSmall)
-        Spacer(Modifier.weight(1f))
-        Button(
-            onClick = { vm.demarrerSeance(duree, cadre); onFermer() },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(999.dp),
-        ) { Text("C'est parti", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
     }
     if (choix) DialogueCadre(etat, onChoisir = { cadre = it; choix = false }, onFermer = { choix = false })
+}
+
+/** Petite case de choix arrondie (durées, jours). */
+@Composable
+fun PastilleChoix(texte: String, choisi: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.clip(RoundedCornerShape(14.dp))
+            .background(if (choisi) Couleurs.rose else Color.White)
+            .border(1.5.dp, if (choisi) Couleurs.rose else Couleurs.vertClair, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick).padding(vertical = 11.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(texte, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = if (choisi) Color.White else Couleurs.texte, maxLines = 1) }
 }
 
 /** Choisir sur quoi écrire : 3 suggestions selon l'avancement, puis tout le livret. */
