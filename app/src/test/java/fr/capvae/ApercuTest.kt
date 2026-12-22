@@ -20,6 +20,9 @@ import fr.capvae.logic.Jeu
 import fr.capvae.model.Referentiel
 import fr.capvae.ui.*
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,6 +85,26 @@ class ApercuTest {
         androidx.compose.foundation.layout.Row(Modifier.padding(20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
             listOf("classique" to "noeud", "paracetamol" to "lunettes", "amoxicilline" to "aucun").forEach { (p, t) ->
                 IconePilouOnglet(true, exemple.copy(peau = p, tenue = t).apparence()); IconePilouOnglet(false, exemple.copy(peau = p, tenue = t).apparence())
+            }
+        }
+    }
+    /** Toutes les scènes à deux instants de leur animation. */
+    @Config(qualifiers = "w390dp-h1500dp-xxhdpi")
+    @Test fun scenesAnimees() = listOf(1.3f, 2.9f).forEachIndexed { n, t ->
+        capture("14-scenes-$n") {
+            androidx.compose.foundation.layout.Column(Modifier.padding(6.dp)) {
+                fr.capvae.ui.pilou.PilouData.decors.keys.chunked(3).forEach { ligne ->
+                    androidx.compose.foundation.layout.Row {
+                        ligne.forEach { id ->
+                            val d = fr.capvae.ui.pilou.PilouData.decors.getValue(id)
+                            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).padding(3.dp).aspectRatio(200f / 140f).background(Couleurs.roseFond)) {
+                                val k = maxWidth / 200f
+                                fr.capvae.ui.pilou.DecorAnime(id, androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(t) }, Modifier.fillMaxSize())
+                                fr.capvae.ui.pilou.Pilou(exemple.apparence(), Modifier.offset(x = k * d.x, y = k * d.y).size(k * 110f), k * 110f)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

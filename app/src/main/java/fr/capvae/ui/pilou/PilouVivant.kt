@@ -48,7 +48,7 @@ fun ScenePilouVivante(
 ) {
     val d = PilouData.decors.getValue(id)
     val apparence = if (d.accessoire != null) a.copy(accessoire = d.accessoire) else a
-    val decor = remember(id) { DessinSvg.lire(decorSvg(id)) }
+    val temps = rememberTemps()
     val anime = LocalAnimations.current
     val saut = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -73,7 +73,7 @@ fun ScenePilouVivante(
     }
     BoxWithConstraints(modifier.aspectRatio(200f / 140f).clip(RoundedCornerShape(18.dp)).background(fond)) {
         val k = maxWidth / 200f
-        Canvas(Modifier.fillMaxSize()) { decor.dessiner(this) }
+        DecorAnime(id, temps, Modifier.fillMaxSize())
         val hauteurSaut = 18f
         Box(
             Modifier
@@ -81,8 +81,11 @@ fun ScenePilouVivante(
                 .size(k * 110f)
                 .graphicsLayer {
                     val p = saut.value
+                    val t = temps.value
+                    val r = respiration(t) * (1f - p)
                     translationY = -p * hauteurSaut * k.toPx()
-                    scaleX = 1f - p * 0.05f; scaleY = 1f + p * 0.05f
+                    scaleX = 1f - p * 0.05f + r * 0.025f; scaleY = 1f + p * 0.05f - r * 0.025f
+                    rotationZ = penche(t) * (1f - p)
                     transformOrigin = TransformOrigin(0.5f, 0.92f)
                 }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {

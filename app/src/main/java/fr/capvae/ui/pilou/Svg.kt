@@ -37,7 +37,7 @@ class DessinSvg internal constructor(val largeur: Float, val hauteur: Float, int
     )
 
     /** Dessine le SVG dans la zone [rect] en gardant ses proportions. */
-    fun dessiner(scope: DrawScope, rect: Rect = Rect(Offset.Zero, scope.size)) = with(scope) {
+    fun dessiner(scope: DrawScope, rect: Rect = Rect(Offset.Zero, scope.size), alpha: Float = 1f) = with(scope) {
         val echelle = minOf(rect.width / largeur, rect.height / hauteur)
         val dx = rect.left + (rect.width - largeur * echelle) / 2
         val dy = rect.top + (rect.height - hauteur * echelle) / 2
@@ -47,10 +47,10 @@ class DessinSvg internal constructor(val largeur: Float, val hauteur: Float, int
             val p = Path().apply { addPath(f.chemin) }
             p.transform(agrandir)
             p.transform(placer)
-            f.fond?.let { drawPath(p, it, alpha = f.opacite, style = Fill) }
+            f.fond?.let { drawPath(p, it, alpha = f.opacite * alpha, style = Fill) }
             f.contour?.let {
                 drawPath(
-                    p, it, alpha = f.opacite,
+                    p, it, alpha = f.opacite * alpha,
                     style = Stroke(
                         width = f.epaisseur * echelle,
                         cap = if (f.arrondi) StrokeCap.Round else StrokeCap.Butt,

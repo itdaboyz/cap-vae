@@ -32,7 +32,13 @@ class MainActivity : ComponentActivity() {
         Rappels.planifier(this)
         if (Build.VERSION.SDK_INT >= 33) permissionNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
         recevoir(intent)
-        setContent { CapTheme { App(vm) } }
+        // Si « Supprimer les animations » est activé dans Android, Pilou et ses scènes restent immobiles.
+        val animations = android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        setContent {
+            CapTheme {
+                androidx.compose.runtime.CompositionLocalProvider(fr.capvae.ui.pilou.LocalAnimations provides animations) { App(vm) }
+            }
+        }
         suivreInstallation()
     }
 
