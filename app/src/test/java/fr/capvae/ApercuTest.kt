@@ -19,6 +19,8 @@ import fr.capvae.data.Semaine
 import fr.capvae.logic.Jeu
 import fr.capvae.model.Referentiel
 import fr.capvae.ui.*
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -76,6 +78,13 @@ class ApercuTest {
     @Test fun semaine() = capture("1-semaine") { EcranSemaine(vm, exemple, {}, {}) }
     @Config(qualifiers = "w390dp-h1900dp-xxhdpi")
     @Test fun reglages() = capture("12-reglages") { EcranReglages(vm, exemple.copy(docNom = "Livret2_DEPPH.docx"), SnackbarHostState(), {}) }
+    @Test fun ongletPilou() = capture("13-onglet-pilou") {
+        androidx.compose.foundation.layout.Row(Modifier.padding(20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+            listOf("classique" to "noeud", "paracetamol" to "lunettes", "amoxicilline" to "aucun").forEach { (p, t) ->
+                IconePilouOnglet(true, exemple.copy(peau = p, tenue = t).apparence()); IconePilouOnglet(false, exemple.copy(peau = p, tenue = t).apparence())
+            }
+        }
+    }
     @Test fun seance() = capture("2-seance") {
         EcranSeance(vm, exemple.copy(enCours = SeanceEnCours(System.currentTimeMillis() - 380_000, 25, "C7-1")), SnackbarHostState())
     }

@@ -8,7 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,7 +59,7 @@ fun App(vm: AppViewModel) {
                         NavigationBarItem(
                             selected = onglet == o,
                             onClick = { onglet = o },
-                            icon = { if (o == Onglet.Badges) IconePilouOnglet(onglet == o) else Icon(o.icone, null) },
+                            icon = { if (o == Onglet.Badges) IconePilouOnglet(onglet == o, etat.apparence()) else Icon(o.icone, null) },
                             label = { Text(o.titre) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Couleurs.rose,
@@ -86,26 +86,12 @@ fun App(vm: AppViewModel) {
     }
 }
 
-/** Icône de l'onglet Pilou : une petite gélule avec des yeux (pleine quand l'onglet est choisi). */
+/** Icône de l'onglet Pilou : Pilou en miniature, avec la couleur et l'accessoire choisis en boutique (pâli quand l'onglet n'est pas choisi). */
 @Composable
-fun IconePilouOnglet(choisi: Boolean) {
-    val c = if (choisi) Couleurs.rose else Couleurs.texte2
-    androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
-        val u = size.width / 24f
-        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(2f * u)
-        val corps = androidx.compose.ui.geometry.RoundRect(6f * u, 3f * u, 18f * u, 21f * u, 6f * u, 6f * u)
-        if (choisi) {
-            val haut = androidx.compose.ui.graphics.Path().apply {
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(6f * u, 3f * u, 18f * u, 15f * u, androidx.compose.ui.geometry.CornerRadius(6f * u), androidx.compose.ui.geometry.CornerRadius(6f * u)))
-            }
-            clipPath(androidx.compose.ui.graphics.Path().apply { addRoundRect(corps) }) {
-                drawRect(androidx.compose.ui.graphics.Color(0xFFF9A8D4), topLeft = androidx.compose.ui.geometry.Offset(0f, 0f), size = androidx.compose.ui.geometry.Size(size.width, 12f * u))
-            }
-            haut.close()
-        }
-        drawPath(androidx.compose.ui.graphics.Path().apply { addRoundRect(corps) }, c, style = stroke)
-        drawLine(c, androidx.compose.ui.geometry.Offset(6f * u, 12f * u), androidx.compose.ui.geometry.Offset(18f * u, 12f * u), 1.4f * u, alpha = 0.5f)
-        drawCircle(c, 1.3f * u, androidx.compose.ui.geometry.Offset(10f * u, 12.8f * u))
-        drawCircle(c, 1.3f * u, androidx.compose.ui.geometry.Offset(14f * u, 12.8f * u))
-    }
+fun IconePilouOnglet(choisi: Boolean, apparence: fr.capvae.ui.pilou.Apparence) {
+    fr.capvae.ui.pilou.Pilou(
+        apparence,
+        Modifier.size(28.dp).graphicsLayer { alpha = if (choisi) 1f else 0.55f },
+        taille = 28.dp,
+    )
 }

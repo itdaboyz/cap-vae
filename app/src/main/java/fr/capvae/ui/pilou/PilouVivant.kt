@@ -31,6 +31,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
+/** Position horizontale de Pilou dans une scène (sur 200). */
+fun positionPilou(id: String): Float = PilouData.decors[id]?.x ?: 18f
+
 /**
  * Scène de l'accueil avec Pilou vivant par-dessus le décor : il cligne des yeux, sautille de temps en temps,
  * et saute en lâchant des cœurs quand on le touche.
@@ -112,7 +115,7 @@ fun ScenePilouVivante(
  * légèrement toutes les quelques lettres, comme si Pilou parlait.
  */
 @Composable
-fun BulleTapee(texte: String, modifier: Modifier = Modifier, taille: TextUnit = 15.sp, vibrer: Boolean = true, queue: Boolean = true) {
+fun BulleTapee(texte: String, modifier: Modifier = Modifier, taille: TextUnit = 15.sp, vibrer: Boolean = true, queue: Boolean = true, queueX: androidx.compose.ui.unit.Dp = 28.dp) {
     val anime = LocalAnimations.current
     var montres by remember(texte) { mutableIntStateOf(if (anime) 0 else texte.length) }
     var tremble by remember { mutableStateOf(IntOffset.Zero) }
@@ -133,7 +136,7 @@ fun BulleTapee(texte: String, modifier: Modifier = Modifier, taille: TextUnit = 
             BulleBD(texte, queue = Queue.Aucune, taille = taille, couleurTexte = Color.Transparent)
             BulleBD(texte.take(montres), Modifier.matchParentSize(), queue = Queue.Aucune, taille = taille)
         }
-        if (queue) Canvas(Modifier.align(Alignment.BottomStart).offset(x = 28.dp, y = 11.dp).size(18.dp, 14.dp)) {
+        if (queue) Canvas(Modifier.align(Alignment.BottomStart).offset(x = queueX.coerceAtLeast(16.dp), y = 11.dp).size(18.dp, 14.dp)) {
             val p = Path().apply { moveTo(0f, 0f); lineTo(size.width * 0.2f, size.height); lineTo(size.width, 0f); close() }
             drawPath(p, Color.White)
             val c = Path().apply { moveTo(0f, 0f); lineTo(size.width * 0.2f, size.height); lineTo(size.width, 0f) }
