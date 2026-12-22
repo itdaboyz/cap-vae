@@ -54,6 +54,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (n.accueilFait && !n.departFait) n = n.copy(depart = Jeu.cadresRediges(n).map { it.id }.toSet(), departFait = true)
             if (n.niveauVu == 0) n = n.copy(niveauVu = Jeu.niveau(Jeu.xp(n)).niveau)
             if (n.badgesVus == null) n = n.copy(badgesVus = Badges.liste(n).filter { it.obtenu }.map { it.id }.toSet())
+            n = Jeu.migrerJalons(n)
             n
         }
         relireDocument(silencieux = true)
@@ -286,6 +287,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun supprimerNote(id: Long) = store.maj { e -> e.copy(notes = e.notes.filter { it.id != id }) }
+
+    fun noterJury(question: String, aRevoir: Boolean) = store.maj { e ->
+        var n = e.copy(jury = e.jury + (question to if (aRevoir) 2 else 1))
+        if (n.jury.size >= 10 && "entrainement" !in n.taches) n = Jeu.basculerTache(n, "entrainement")
+        n
+    }
+
+    fun basculerTache(id: String) = store.maj { Jeu.basculerTache(it, id) }
+    fun dateTache(id: String, date: String?) = store.maj { e -> e.copy(datesTaches = if (date == null) e.datesTaches - id else e.datesTaches + (id to date)) }
+    fun noteTache(id: String, note: String) = store.maj { e -> e.copy(notesTaches = if (note.isBlank()) e.notesTaches - id else e.notesTaches + (id to note)) }
 
     fun basculerJalon(j: String) = store.maj { e -> e.copy(jalons = if (j in e.jalons) e.jalons - j else e.jalons + j) }
 

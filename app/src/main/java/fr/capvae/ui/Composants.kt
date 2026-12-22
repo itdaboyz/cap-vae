@@ -173,3 +173,28 @@ fun EtatPuce(texte: String, fond: Color, couleur: Color) {
         color = couleur, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
     )
 }
+
+private const val LIVRET_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 24"><g transform="translate(13 12)">
+<path d="M0 -8C-4 -10.5 -9 -10.5 -12 -9V9C-9 7.5 -4 7.5 0 10Z" fill="#fff" stroke="#9D174D" stroke-width="1.9" stroke-linejoin="round"/>
+<path d="M0 -8C4 -10.5 9 -10.5 12 -9V9C9 7.5 4 7.5 0 10Z" fill="#FCE7F3" stroke="#9D174D" stroke-width="1.9" stroke-linejoin="round"/>
+<path d="M-8.5 -4.5h5M-8.5 -0.5h5M3.5 -4.5h5M3.5 -0.5h5" stroke="#F472B6" stroke-width="1.4" stroke-linecap="round" fill="none"/></g></svg>"""
+
+/** Progression du livret : anneau dégradé rose → prune autour d'un livret ouvert, centré au pixel près. */
+@Composable
+fun AnneauLivret(progression: Float, modifier: Modifier = Modifier, taille: Dp = 44.dp, epaisseur: Dp = 5.dp) {
+    val livre = androidx.compose.runtime.remember { fr.capvae.ui.pilou.DessinSvg.lire(LIVRET_SVG) }
+    Canvas(modifier.size(taille)) {
+        val e = epaisseur.toPx()
+        val r = (size.minDimension - e) / 2f
+        val c = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(Color.White, r, c)
+        drawCircle(Couleurs.trait, r, c, style = Stroke(e))
+        val p = progression.coerceIn(0f, 1f)
+        if (p > 0f) drawArc(
+            androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFF472B6), Couleurs.violet), Offset(c.x - r, c.y - r), Offset(c.x + r, c.y + r)),
+            -90f, 360f * p, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(e, cap = StrokeCap.Round),
+        )
+        val cote = r * 1.15f
+        livre.dessiner(this, androidx.compose.ui.geometry.Rect(c.x - cote / 2, c.y - cote / 2, c.x + cote / 2, c.y + cote / 2))
+    }
+}

@@ -37,6 +37,56 @@ object Jeu {
     fun cadresApplicables(etat: Etat): List<Cadre> =
         Referentiel.cadres.filter { !etatCadre(etat, it.id).nonConcerne }
 
+    // ---------- Entraînement au jury ----------
+    /**
+     * Prochaine question : d'abord celles « à revoir », puis les jamais vues, en commençant par les compétences
+     * déjà rédigées (le jury interroge sur ce qui est écrit). Les compétences non exercées sont écartées.
+     */
+    fun questionSuivante(etat: Etat, aleatoire: kotlin.random.Random = kotlin.random.Random): fr.capvae.model.QuestionJury {
+        val ok = fr.capvae.model.QuestionsJury.toutes.filter { q -> q.competence == null || !competenceNonExercee(etat, q.competence) }
+        val redigees = Referentiel.competences.filter { c -> Referentiel.cadresDe(c).any { estRedige(etatCadre(etat, it.id)) } }.map { it.code }.toSet()
+        val aRevoir = ok.filter { etat.jury[it.id] == 2 }
+        val jamais = ok.filter { it.id !in etat.jury }
+        val prioritaires = jamais.filter { it.competence == null || it.competence in redigees }
+        val tas = when {
+            aRevoir.isNotEmpty() && aleatoire.nextInt(3) == 0 -> aRevoir
+            prioritaires.isNotEmpty() -> prioritaires
+            jamais.isNotEmpty() -> jamais
+            aRevoir.isNotEmpty() -> aRevoir
+            else -> ok
+        }
+        return tas.random(aleatoire)
+    }
+
+    // ---------- Étapes après l'écriture ----------
+    fun tachesFaites(etat: Etat, e: fr.capvae.model.Etape) = e.taches.count { it.id in etat.taches }
+    fun etapeFinie(etat: Etat, e: fr.capvae.model.Etape) = e.taches.all { it.id in etat.taches }
+    /** L'étape en cours : la première pas finie (null si tout est fini). */
+    fun etapeEnCours(etat: Etat) = fr.capvae.model.Etapes.liste.firstOrNull { !etapeFinie(etat, it) }
+
+    /** Coche ou décoche une tâche, et garde les anciens jalons (badges) en phase. */
+    fun basculerTache(etat: Etat, id: String): Etat {
+        val taches = if (id in etat.taches) etat.taches - id else etat.taches + id
+        val jalons = etat.jalons.toMutableSet()
+        fr.capvae.model.Etapes.taches.mapNotNull { t -> t.jalon?.let { t.id to it } }.forEach { (t, j) ->
+            if (t in taches) jalons += j else jalons -= j
+        }
+        return etat.copy(taches = taches, jalons = jalons)
+    }
+
+    /** Anciennes installations : les jalons cochés deviennent des tâches. */
+    fun migrerJalons(etat: Etat): Etat {
+        if (etat.jalons.isEmpty() || etat.taches.isNotEmpty()) return etat
+        val t = fr.capvae.model.Etapes.taches.filter { it.jalon != null && it.jalon in etat.jalons }.map { it.id }.toSet()
+        return etat.copy(taches = t)
+    }
+
+    /** Part du livret rédigée (projet compris, compétences non exercées exclues), de 0 à 1. */
+    fun progressionLivret(etat: Etat): Float {
+        val n = cadresApplicables(etat).size
+        return if (n == 0) 0f else cadresRediges(etat).size.toFloat() / n
+    }
+
     fun cadresRediges(etat: Etat): List<Cadre> =
         cadresApplicables(etat).filter { estRedige(etatCadre(etat, it.id)) }
 
@@ -122,7 +172,24 @@ object Jeu {
         val c = cadre?.let { Referentiel.cadre(it) }
         val heure = java.time.LocalTime.now().hour
         if (heure >= 23 || heure < 5) return "nuit"
+        // Délivrance ou rien de précis : Pilou tourne sur ses postes débloqués, un par jour.
+        val postes = POSTES.filter { posteDebloque(etat, it.first) }.map { it.first }
+        if ((c == null || c.competence?.domaine == 1) && postes.isNotEmpty()) return postes[aujourdHui.dayOfYear % postes.size]
         return c?.competence?.scene ?: "projet"
+    }
+
+    /** Les postes de Pilou (paillasses de la PUI), débloqués au fil des séances. */
+    val POSTES = listOf(
+        Triple("commandes", "Commandes", 1),
+        Triple("globale", "Dispensation globale", 5),
+        Triple("controle", "Nominative contrôlée", 10),
+        Triple("ehpad", "Dispensation EHPAD", 20),
+        Triple("retrocession", "Rétrocession", 30),
+    )
+
+    fun posteDebloque(etat: Etat, id: String): Boolean {
+        val seuil = POSTES.firstOrNull { it.first == id }?.third ?: return false
+        return etat.seances.count { it.minutes >= 10 } >= seuil
     }
 
     data class SceneAlbum(val id: String, val nom: String, val groupe: String, val debloquee: Boolean, val condition: String)
@@ -131,7 +198,7 @@ object Jeu {
     fun album(etat: Etat): List<SceneAlbum> {
         val noms = mapOf(
             "delivrance" to "Au comptoir", "conciliation" to "Conciliation", "entretien" to "En entretien",
-            "zac" to "En ZAC", "qualite" to "Contrôle qualité", "dmi" to "Traçabilité DMI",
+            "conditionnement" to "Au conditionnement", "qualite" to "Contrôle qualité", "dmi" to "Traçabilité DMI",
             "sterilisation" to "À l'autoclave", "environnement" to "Contrôle d'environnement", "stocks" to "Rangement des stocks",
             "transmissions" to "Transmissions", "formation" to "Tutrice", "recherche" to "Recherche", "amelioration" to "Action qualité",
         )
@@ -143,7 +210,11 @@ object Jeu {
                 if (competenceNonExercee(etat, c.code)) "${c.code} non exercée" else "Terminer ${c.code}",
             )
         }
+        for ((id, nom, seuil) in POSTES) {
+            l += SceneAlbum(id, nom, "Les postes", posteDebloque(etat, id), if (seuil == 1) "1re séance d'écriture" else "$seuil séances d'écriture")
+        }
         val badges = Badges.liste(etat)
+        l += SceneAlbum("zac", "En salle blanche", "Moments", estRedige(etatCadre(etat, "C4-2")), "Rédiger la reconstitution d'anticancéreux")
         l += SceneAlbum("radio", "Au plomb", "Moments", competenceTerminee(etat, "C4"), "Terminer C4 (radiopharmacie)")
         l += SceneAlbum("nuit", "Garde de nuit", "Moments", badges.any { it.id == "garde" && it.obtenu }, "Badge Garde de nuit")
         l += SceneAlbum("jury", "Devant le jury", "Moments", "jury" in etat.jalons, "Passer l'entretien avec le jury")

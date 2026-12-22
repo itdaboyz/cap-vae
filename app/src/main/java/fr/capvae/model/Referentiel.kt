@@ -133,7 +133,7 @@ object Referentiel {
             listOf(
                 ExempleDemande("Radiopharmaceutique", "Exemple imposé par le livret"),
                 ExempleDemande("Reconstitution d'anticancéreux", "Exemple imposé par le livret"),
-                ExempleDemande("Préparation au choix", "Autre préparation en PUI"),
+                ExempleDemande("Préparation au choix", "Ton activité courante compte, par exemple le conditionnement"),
             ),
             listOf(
                 "Décrivez la prescription : type de produit, caractéristiques, indications, composants et leur rôle.",
@@ -146,7 +146,7 @@ object Referentiel {
                 "Décrivez les opérations réalisées en fin de préparation.",
                 ACQUIS,
             ),
-            "zac",
+            "conditionnement",
         ),
         Competence(
             "C5", 2, "Réaliser des analyses de contrôle qualité",

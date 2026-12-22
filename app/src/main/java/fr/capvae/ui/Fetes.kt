@@ -39,7 +39,7 @@ import kotlin.math.sin
 
 fun Etat.apparence() = Apparence.de(peau, tenue)
 
-private val couleursConfettis = listOf(Color(0xFFF472B6), Color(0xFFFDE047), Color(0xFF60A5FA), Color(0xFF34D399), Color(0xFFA78BFA), Color(0xFFFB923C))
+private val couleursConfettis = listOf(Color(0xFFF472B6), Color(0xFFFDBA74), Color(0xFF60A5FA), Color(0xFFC4B5FD), Color(0xFFA78BFA), Color(0xFFFB923C))
 
 /** Pluie de confettis qui tourne en boucle. */
 @Composable
@@ -133,19 +133,24 @@ fun FeteNiveau(etat: Etat, niveau: Int, onFermer: () -> Unit) {
 
 /** Petite vignette d'un article (Pilou, tenue, icône, titre…). */
 @Composable
-fun VignetteArticle(etat: Etat, id: String, modifier: Modifier = Modifier) {
+fun VignetteArticle(etat: Etat, id: String, modifier: Modifier = Modifier, sansNom: Boolean = false) {
     val a = Boutique.article(id) ?: return
     val cle = id.substringAfter(":")
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-            when (a.rayon) {
-                Boutique.Rayon.Peau -> Pilou(Apparence.de(cle, etat.tenue), taille = 64.dp)
-                Boutique.Rayon.Tenue -> Pilou(Apparence.de(etat.peau, cle).let { if (Boutique.peau(etat.peau).accessoire != null) it.copy(accessoire = cle) else it }, taille = 64.dp)
-                Boutique.Rayon.Icone -> IconeAppli(cle, 56.dp)
-                else -> Text(if (a.rayon == Boutique.Rayon.Titre) "« »" else "★", fontSize = 26.sp, color = Couleurs.rose, fontWeight = FontWeight.ExtraBold)
+    BoxWithConstraints(modifier) {
+        val t = if (sansNom) minOf(maxWidth, maxHeight) else 64.dp
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(t), contentAlignment = Alignment.Center) {
+                when (a.rayon) {
+                    Boutique.Rayon.Peau -> Pilou(Apparence.de(cle, etat.tenue), taille = t)
+                    Boutique.Rayon.Tenue -> Pilou(Apparence.de(etat.peau, cle).let { if (Boutique.peau(etat.peau).accessoire != null) it.copy(accessoire = cle) else it }, taille = t)
+                    Boutique.Rayon.Icone -> IconeAppli(cle, t * 0.88f)
+                    Boutique.Rayon.Titre -> Text("« »", fontSize = (t.value * 0.4f).sp, color = Couleurs.rose, fontWeight = FontWeight.ExtraBold)
+                    Boutique.Rayon.Fiche -> Text("💡", fontSize = (t.value * 0.45f).sp)
+                    Boutique.Rayon.Option -> Text("🛡️", fontSize = (t.value * 0.45f).sp)
+                }
             }
+            if (!sansNom) Text(a.nom, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
         }
-        Text(a.nom, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 

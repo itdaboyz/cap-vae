@@ -11,6 +11,42 @@ object Paroles {
     private fun choisir(options: List<String>, graine: Long): String = options[((graine % options.size) + options.size).toInt() % options.size]
 
     /** La bulle de Pilou sur l'écran « Ma semaine ». */
+    /**
+     * Ce que Pilou peut dire à l'accueil : d'abord la phrase du moment, puis des phrases au hasard
+     * qui lui donnent sa personnalité (gourmand de gélules, un peu pharmacien, très fier de toi).
+     */
+    fun repertoire(etat: Etat, aujourdHui: LocalDate, heure: LocalTime = LocalTime.now()): List<String> {
+        val restants = Jeu.cadresRestants(etat).size
+        val prenom = etat.prenom.ifBlank { null }
+        val serie = Jeu.serie(etat, aujourdHui)
+        val prochain = Jeu.cadresAEcrire(etat).firstOrNull()
+        val contexte = buildList {
+            if (restants > 0) add("Je viens de compter : il te reste ${pluriel(restants, "exemple")}. On y va un par un !")
+            if (serie >= 2) add("$serie semaines de suite ! Moi, je n'ai jamais tenu une cure aussi longtemps.")
+            if (prochain != null) add("Et si on écrivait « ${prochain.nomCourt} » ? J'ai déjà sorti mon stylo.")
+            if (prenom != null) add("$prenom, tu sais ce que tu es ? Une future préparatrice diplômée. Voilà.")
+            if (Boutique.solde(etat) >= 80) add("Tu as ${Boutique.solde(etat)} gélules… Je dis ça, je dis rien, mais la boutique est ouverte.")
+        }
+        val personnalite = listOf(
+            "Psst… le jury adore les situations où tu as eu un doute. Tu en as une ?",
+            "Un exemple, c'est une histoire vraie. Raconte-la comme à une collègue en pause café.",
+            "Dis « je » ! Le jury veut savoir ce que TOI tu as fait, pas toute l'équipe.",
+            "Posologie du jour : 25 minutes d'écriture, à prendre avec un thé.",
+            "Je suis une gélule, mais je ne me dissous pas devant un livret. Toi non plus !",
+            "1 500 caractères, c'est court. Va droit au but, comme une ordonnance bien écrite.",
+            "Tu te souviens d'une rupture de stock bien gérée ? Ça ferait un super exemple.",
+            "Pense à expliquer tes sigles. Le jury ne parle peut-être pas couramment PUI.",
+            "Même 10 minutes, ça compte. Les petites doses, c'est mon rayon.",
+            "Note tes idées dans le carnet dès qu'elles arrivent, elles s'évaporent vite.",
+            "Et si tu relisais ton dernier exemple à voix haute ? Ça aide à repérer les phrases trop longues.",
+            "J'ai rêvé que tu avais ton diplôme. J'avais une couronne, c'était magnifique.",
+            "Les objectifs de la semaine, c'est comme un pilulier : une case à la fois.",
+            "Raconte ce qui s'est passé, ce que tu as fait, et pourquoi. Le reste suit tout seul.",
+        )
+        val graine = aujourdHui.toEpochDay() * 31 + heure.hour
+        return listOf(accueil(etat, aujourdHui, heure)) + (contexte + personnalite).shuffled(kotlin.random.Random(graine))
+    }
+
     fun accueil(etat: Etat, aujourdHui: LocalDate, heure: LocalTime = LocalTime.now()): String {
         val semaine = Jeu.semaineCourante(etat, aujourdHui)
         val obligatoires = semaine?.objectifs?.filter { !it.bonus }.orEmpty()
@@ -78,4 +114,6 @@ object Paroles {
             ("Il reste $reste objectif${if (reste > 1) "s" else ""} pour valider la semaine." + if (joker) " Sinon, j'ai un joker pour toi." else "")
 
     fun notifFinSeance(): Pair<String, String> = "Pilou : séance terminée !" to "Bravo ! Ouvre Cap VAE pour enregistrer ta séance."
+
+    private fun pluriel(n: Int, mot: String) = "$n $mot" + if (n > 1) "s" else ""
 }

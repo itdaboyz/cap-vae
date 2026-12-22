@@ -100,6 +100,12 @@ data class Etat(
     val lectures: List<Lecture> = emptyList(),
     /** Étapes déclarées à la main : "depose", "diplomee". */
     val jalons: Set<String> = emptySet(),
+    /** Tâches des étapes après l'écriture (voir model/Etapes), avec leurs dates et notes. */
+    val taches: Set<String> = emptySet(),
+    val datesTaches: Map<String, String> = emptyMap(),
+    val notesTaches: Map<String, String> = emptyMap(),
+    /** Entraînement au jury : question → 1 (à l'aise) ou 2 (à revoir). */
+    val jury: Map<String, Int> = emptyMap(),
     val rappelsActifs: Boolean = true,
     val rappelHeure: Int = 19,
     val dernierControleMaj: Long = 0,
@@ -111,6 +117,8 @@ data class Etat(
     val achats: Set<String> = emptySet(),
     val jokersAchetes: Int = 0,
     val peau: String = "classique",
+    /** Petites vibrations quand Pilou parle. */
+    val vibrations: Boolean = true,
     val tenue: String = "noeud",
     val icone: String = "boussole",
     val titre: String = "debutante",

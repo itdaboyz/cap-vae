@@ -8,7 +8,9 @@ Gratuite, sans compte ni serveur : toutes les données restent sur le téléphon
 
 - **Pilou**, la mascotte (une gélule rose) : il accueille, félicite et motive en bulles de BD, fait la fête
   à chaque niveau et se met en scène au travail (délivrance, ZAC, radiopharmacie, stérilisation…) à chaque
-  compétence terminée. 12 tenues aux couleurs de vrais médicaments (par molécule), et des accessoires.
+  compétence terminée. Il tourne aussi sur ses postes (commandes, dispensation globale, nominative contrôlée,
+  EHPAD, rétrocession). Sa bulle s'écrit lettre à lettre, avec de petites vibrations (désactivables), et il
+  change de phrase au hasard. 12 tenues aux couleurs de vrais médicaments (par molécule), et des accessoires.
 - **Point de départ** : au premier lancement, l'appli lit le livret Word (ou on coche à la main) pour tenir
   compte de ce qui est déjà écrit. Les objectifs, l'XP et les gélules partent de là.
 - **Objectifs de la semaine** proposés selon ce qui reste à écrire et la date de dépôt visée
@@ -21,7 +23,11 @@ Gratuite, sans compte ni serveur : toutes les données restent sur le téléphon
   Le fichier se choisit dans le téléphone (OneDrive, Drive, stockage) ou s'envoie par « Partager ».
 - **Parcours** calé sur le livret : 5 domaines, 13 compétences avec la question Oui/Non du livret, les exemples
   demandés (radiopharmaceutique, reconstitution d'anticancéreux…), la consigne et les questions officielles de
-  chaque exemple, puis les étapes jusqu'au jury.
+  chaque exemple. Un anneau autour du livret montre la progression globale sur chaque écran.
+- **Après l'écriture** : 4 étapes (finaliser, rassembler les pièces, déposer sur l'espace ASP, préparer le jury),
+  chacune avec ses tâches, ses dates et ses notes (qui a relu…).
+- **Carnet** : entraînement à l'entretien avec le jury (questions par compétence écrites à la main, chrono de
+  2 minutes, « à l'aise » ou « à revoir ») et idées de situations notées au fil de l'eau.
 - **Gamification** : XP et niveaux qui débloquent des articles, série de semaines validées, jokers,
   près de 60 badges (livret, écriture, régularité, fun, et des secrets dont certains lus dans le texte du Word).
 - **Boutique** : des **gélules** gagnées en écrivant achètent des tenues et accessoires pour Pilou, des titres,

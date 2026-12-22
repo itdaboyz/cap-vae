@@ -202,4 +202,41 @@ class JeuTest {
         assertEquals("M33 44a27 27 0 0 1 54 0 v34a27 27 0 0 1 -54 0 z", fr.capvae.ui.pilou.normaliserArcs("M33 44a27 27 0 0154 0v34a27 27 0 01-54 0z"))
         assertEquals("M0 0h4", fr.capvae.ui.pilou.normaliserArcs("M0 0h4"))
     }
+
+    @Test
+    fun etapesEtJalons() {
+        var e = Jeu.basculerTache(Etat(), "faire_relire")
+        assertTrue("relu" in e.jalons)
+        assertEquals(1, fr.capvae.model.Etapes.liste.first().let { Jeu.tachesFaites(e, it) })
+        assertEquals(1, Jeu.etapeEnCours(e)!!.numero)
+        fr.capvae.model.Etapes.liste.first().taches.forEach { if (it.id !in e.taches) e = Jeu.basculerTache(e, it.id) }
+        assertEquals(2, Jeu.etapeEnCours(e)!!.numero)
+        assertEquals(Boutique.gagnees(Etat(taches = e.taches, jalons = e.jalons)) - Boutique.gagnees(Etat(jalons = e.jalons)), 100)
+        e = Jeu.basculerTache(e, "faire_relire")
+        assertFalse("relu" in e.jalons)
+        assertEquals(setOf("deposer"), Jeu.migrerJalons(Etat(jalons = setOf("depose"))).taches)
+    }
+
+    @Test
+    fun questionsDuJury() {
+        val ids = Referentiel.cadres.filter { it.competence?.code == "C2" }.map { it.id }
+        val etat = Etat(cadres = ids.associateWith { EtatCadre(nonConcerne = true) } + ("C9-1" to EtatCadre(caracteres = 1200)))
+        val r = kotlin.random.Random(1)
+        repeat(30) { assertTrue(Jeu.questionSuivante(etat, r).competence != "C2") }
+        // D'abord les compétences rédigées (ou les questions générales)
+        repeat(10) { val q = Jeu.questionSuivante(etat, r); assertTrue(q.competence == null || q.competence == "C9") }
+    }
+
+    @Test
+    fun postesEtRepertoire() {
+        val etat = Etat(seances = (1..6).map { seance(lundi.minusDays(it.toLong())) })
+        assertTrue(Jeu.posteDebloque(etat, "commandes"))
+        assertTrue(Jeu.posteDebloque(etat, "globale"))
+        assertFalse(Jeu.posteDebloque(etat, "retrocession"))
+        assertEquals("conditionnement", Referentiel.competence("C4")!!.scene)
+        val phrases = fr.capvae.logic.Paroles.repertoire(etat.copy(prenom = "Camille"), lundi, java.time.LocalTime.of(14, 0))
+        assertTrue(phrases.size > 10)
+        assertTrue(phrases.any { "Camille" in it })
+        assertEquals(phrases.size, phrases.toSet().size)
+    }
 }
