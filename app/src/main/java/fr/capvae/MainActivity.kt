@@ -10,6 +10,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import fr.capvae.update.MiseAJour
+import fr.capvae.update.RetourInstall
+import kotlinx.coroutines.launch
 import fr.capvae.notif.Rappels
 import fr.capvae.ui.App
 import fr.capvae.ui.CapTheme
@@ -27,6 +33,27 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) permissionNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
         recevoir(intent)
         setContent { CapTheme { App(vm) } }
+        suivreInstallation()
+    }
+
+    /** Ouvre la confirmation d'installation d'Android depuis l'activité visible (toujours autorisé). */
+    private fun suivreInstallation() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                MiseAJour.retour.collect { r ->
+                    when (r) {
+                        null -> Unit
+                        is RetourInstall.Confirmation -> {
+                            MiseAJour.retour.value = null
+                            runCatching { startActivity(r.intent) }
+                                .onFailure { vm.echecMaj("Android n'a pas ouvert l'installation.") }
+                        }
+                        is RetourInstall.Echec -> { MiseAJour.retour.value = null; vm.echecMaj(r.message) }
+                        RetourInstall.Reussi -> MiseAJour.retour.value = null
+                    }
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

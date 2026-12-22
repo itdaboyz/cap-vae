@@ -23,11 +23,25 @@ import java.net.URL
 
 data class Version(val nom: String, val apkUrl: String, val notes: String)
 
+/** Ce que l'installateur d'Android répond après l'envoi de l'APK. */
+sealed interface RetourInstall {
+    /** Android attend la confirmation de la personne : l'écran est ouvert par l'activité visible. */
+    data class Confirmation(val intent: Intent) : RetourInstall
+    data class Echec(val message: String) : RetourInstall
+    data object Reussi : RetourInstall
+}
+
 /**
  * Mises à jour depuis les versions publiées sur GitHub (tags vX.Y.Z).
  * L'appli télécharge l'APK de la dernière version puis demande à Android de l'installer.
  */
 object MiseAJour {
+
+    /** Dernier retour de l'installateur, lu par MainActivity (qui seule peut ouvrir la confirmation). */
+    val retour = kotlinx.coroutines.flow.MutableStateFlow<RetourInstall?>(null)
+
+    /** Page de la dernière version, pour l'installer à la main si besoin. */
+    val pageVersions get() = "https://github.com/${BuildConfig.GITHUB_REPO}/releases/latest"
 
     fun comparer(a: String, b: String): Int {
         val pa = a.split(".").map { it.toIntOrNull() ?: 0 }
@@ -135,15 +149,28 @@ object MiseAJour {
     }
 }
 
-/** Reçoit l'état de l'installation et affiche la confirmation d'Android si besoin. */
+/**
+ * Reçoit l'état de l'installation. Lancer l'écran de confirmation depuis ici est souvent bloqué par
+ * Android (démarrage d'activité en arrière-plan) : on le confie à l'activité visible.
+ */
 class RetourInstallation : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            @Suppress("DEPRECATION")
-            val confirmation = if (Build.VERSION.SDK_INT >= 33)
-                intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-            else intent.getParcelableExtra(Intent.EXTRA_INTENT)
-            confirmation?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { context.startActivity(it) }
+        val statut = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        MiseAJour.retour.value = when (statut) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirmation = if (Build.VERSION.SDK_INT >= 33)
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                else intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                if (confirmation == null) RetourInstall.Echec("Android n'a pas proposé l'installation.")
+                else RetourInstall.Confirmation(confirmation)
+            }
+            PackageInstaller.STATUS_SUCCESS -> RetourInstall.Reussi
+            PackageInstaller.STATUS_FAILURE_ABORTED -> RetourInstall.Echec("Installation annulée.")
+            else -> RetourInstall.Echec(
+                "Installation refusée par Android" +
+                    (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { " : $it" } ?: ".")
+            )
         }
     }
 }
