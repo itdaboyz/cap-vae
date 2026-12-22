@@ -22,6 +22,7 @@ import fr.capvae.MainActivity
 import fr.capvae.R
 import fr.capvae.data.Store
 import fr.capvae.logic.Jeu
+import fr.capvae.logic.Paroles
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -87,7 +88,6 @@ object Rappels {
     fun choisirRappel(context: Context, maintenant: LocalTime, aujourdHui: LocalDate): Triple<String, String, String>? {
         val etat = Store.get(context).etat.value
         if (!etat.rappelsActifs || !etat.accueilFait) return null
-        val prenom = etat.prenom.ifBlank { null }?.let { " $it" } ?: ""
         val semaine = Jeu.semaineCourante(etat, aujourdHui)
         val obligatoires = semaine?.objectifs?.filter { !it.bonus }.orEmpty()
         val faits = if (semaine == null) 0 else obligatoires.count { Jeu.progression(etat, semaine, it).fait }
@@ -95,27 +95,21 @@ object Rappels {
         val serie = Jeu.serie(etat, aujourdHui.minusWeeks(1))
 
         if (aujourdHui.dayOfWeek == DayOfWeek.MONDAY && maintenant.hour >= 9) {
-            val texte = if (serie > 0) "Ta série en est à ${pluriel(serie, "semaine")}. Tes objectifs de la semaine t'attendent."
-            else "Tes objectifs de la semaine t'attendent. Un petit pas suffit pour démarrer."
-            return Triple("lundi-$aujourdHui", "Nouvelle semaine$prenom", texte)
+            val (titre, texte) = Paroles.notifLundi(serie)
+            return Triple("lundi-$aujourdHui", titre, texte)
         }
         if (aujourdHui.dayOfWeek == DayOfWeek.THURSDAY && maintenant.hour >= etat.rappelHeure &&
             !validee && obligatoires.isNotEmpty() && faits * 2 < obligatoires.size
         ) {
-            return Triple("jeudi-$aujourdHui", "On fait le point$prenom ?",
-                "$faits objectif${if (faits > 1) "s" else ""} sur ${obligatoires.size} cette semaine. Une séance de 25 min ce soir ou ce week-end, et c'est reparti.")
+            val (titre, texte) = Paroles.notifJeudi(faits, obligatoires.size)
+            return Triple("jeudi-$aujourdHui", titre, texte)
         }
         if (aujourdHui.dayOfWeek == DayOfWeek.SUNDAY && maintenant.hour >= 15 && !validee && obligatoires.isNotEmpty()) {
-            val reste = obligatoires.size - faits
-            val titre = if (serie > 0) "Ta série de ${pluriel(serie, "semaine")} est en danger" else "Dernier jour de la semaine"
-            val joker = if (Jeu.jokersDisponibles(etat) > 0) " Tu peux aussi utiliser un joker." else ""
-            return Triple("dimanche-$aujourdHui", titre,
-                "Il te reste $reste objectif${if (reste > 1) "s" else ""} pour valider ta semaine.$joker")
+            val (titre, texte) = Paroles.notifDimanche(obligatoires.size - faits, serie, Jeu.jokersDisponibles(etat) > 0)
+            return Triple("dimanche-$aujourdHui", titre, texte)
         }
         return null
     }
-
-    private fun pluriel(n: Int, mot: String) = "$n $mot${if (n > 1) "s" else ""}"
 
     fun verifier(context: Context) {
         val prefs = context.getSharedPreferences("rappels", Context.MODE_PRIVATE)
@@ -126,7 +120,8 @@ object Rappels {
     }
 
     fun finSeance(context: Context) {
-        notifier(context, CANAL_SEANCE, ID_SEANCE, "Séance terminée", "Bravo ! Ouvre Cap VAE pour enregistrer ta séance.")
+        val (titre, texte) = Paroles.notifFinSeance()
+        notifier(context, CANAL_SEANCE, ID_SEANCE, titre, texte)
     }
 }
 

@@ -11,6 +11,26 @@ data class EtatCadre(
     val nonConcerne: Boolean = false,
     /** Date (ms) à laquelle le cadre est passé « rédigé ». */
     val redigeLe: Long? = null,
+    /** Questions du livret cochées comme traitées (indices). */
+    val questions: Set<Int> = emptySet(),
+)
+
+/** Ce que l'appli retient du texte d'un cadre (pour les badges lus dans le Word). Le texte lui-même n'est pas gardé. */
+@Serializable
+data class AnalyseCadre(
+    val je: Int = 0,
+    val nous: Int = 0,
+    val malheureusement: Int = 0,
+    val etc: Int = 0,
+    val exclamations: Int = 0,
+    val sigles: Set<String> = emptySet(),
+    val motsPhraseMax: Int = 0,
+    val motLePlusLong: Int = 0,
+    val stupefiant: Boolean = false,
+    val cafe: Boolean = false,
+    val prenom: Boolean = false,
+    /** Les premiers mots, pour repérer deux cadres qui commencent pareil. */
+    val debut: String = "",
 )
 
 @Serializable
@@ -84,4 +104,24 @@ data class Etat(
     val rappelHeure: Int = 19,
     val dernierControleMaj: Long = 0,
     val accueilFait: Boolean = false,
+    /** Cadres déjà rédigés avant de commencer avec l'appli : ils comptent dans la progression, pas dans l'XP. */
+    val depart: Set<String> = emptySet(),
+    val departFait: Boolean = false,
+    // ---------- Pilou et la boutique ----------
+    val achats: Set<String> = emptySet(),
+    val jokersAchetes: Int = 0,
+    val peau: String = "classique",
+    val tenue: String = "noeud",
+    val icone: String = "boussole",
+    val titre: String = "debutante",
+    val changementsTenue: Int = 0,
+    /** Dernières ouvertures de l'appli (badge secret). */
+    val ouvertures: List<Long> = emptyList(),
+    /** Dernier niveau fêté (0 = pas encore initialisé). */
+    val niveauVu: Int = 0,
+    /** Badges déjà annoncés (null = pas encore initialisé). */
+    val badgesVus: Set<String>? = null,
+    val analyse: Map<String, AnalyseCadre> = emptyMap(),
+    /** Évènements ponctuels qui débloquent des badges (cadre raccourci, etc.). */
+    val exploits: Set<String> = emptySet(),
 )

@@ -33,7 +33,7 @@ import java.time.LocalTime
 import java.util.Locale
 
 @Composable
-fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages: () -> Unit) {
+fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages: () -> Unit, onBoutique: () -> Unit = {}) {
     val aujourdHui = vm.aujourdHui()
     val semaine = Jeu.semaineCourante(etat, aujourdHui)
     val nouvelleVersion by vm.nouvelleVersion.collectAsStateWithLifecycle()
@@ -60,8 +60,12 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
             Column(Modifier.weight(1f)) {
                 Text("Semaine du ${lundi.format(fmt)} au ${lundi.plusDays(6).format(fmt)}", style = MaterialTheme.typography.labelSmall)
                 Text(if (etat.prenom.isBlank()) salut else "$salut ${etat.prenom}", style = MaterialTheme.typography.headlineMedium)
+                Text(fr.capvae.logic.Boutique.titreDe(etat), fontSize = 12.sp, color = Couleurs.roseFonce, fontWeight = FontWeight.Bold)
             }
-            Pastille(pluriel(serie, "sem."), Couleurs.ambreFond, Color(0xFF9A3412), Icons.Outlined.LocalFireDepartment)
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pastille(pluriel(serie, "sem."), Couleurs.ambreFond, Color(0xFF9A3412), Icons.Outlined.LocalFireDepartment)
+                SoldeGelules(fr.capvae.logic.Boutique.solde(etat), onClick = onBoutique)
+            }
             IconButton(onClick = onReglages) { Icon(Icons.Outlined.Settings, "Réglages", tint = Couleurs.texte2) }
         }
 
@@ -76,41 +80,34 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
             }
         }
 
-        // Anneau de la semaine
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Couleurs.vert).padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Anneau(
-                progression = if (obligatoires.isEmpty()) 0f else faits.toFloat() / obligatoires.size,
-                taille = 92.dp, epaisseur = 10.dp, couleur = Couleurs.vertClair, fondAnneau = Color(0xFF0E7A5C),
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$faits/${obligatoires.size}", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("objectifs", color = Color(0xFFD1FAE5), fontSize = 11.sp)
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val reste = obligatoires.size - faits
-                Text(
-                    when {
-                        semaine?.joker == true -> "Joker utilisé cette semaine"
-                        validee -> "Semaine validée, bravo !"
-                        else -> "Encore ${pluriel(reste, "objectif")} pour valider ta semaine"
-                    },
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp,
-                )
-                Text(
-                    if (validee) "Ta série passe à ${pluriel(serie, "semaine")}. Les défis restants rapportent encore des XP."
-                    else "Il reste ${pluriel(joursRestants + 1, "jour")}. Semaine validée = série à ${serie + 1}.",
-                    color = Color(0xFFD1FAE5), fontSize = 13.sp,
-                )
-            }
+        // Pilou au centre, dans la scène de la compétence en cours.
+        val scene = Jeu.sceneDuMoment(etat, aujourdHui)
+        Box(Modifier.fillMaxWidth()) {
+            fr.capvae.ui.pilou.Scene(scene, etat.apparence(), Modifier.fillMaxWidth(), fond = if (scene == "nuit") Color(0xFF312E81) else Color(0xFFF0F9FF))
+            fr.capvae.ui.pilou.BulleBD(
+                fr.capvae.logic.Paroles.accueil(etat, aujourdHui),
+                Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 10.dp).widthIn(max = 190.dp),
+                queue = fr.capvae.ui.pilou.Queue.Aucune, taille = 14.sp,
+            )
         }
 
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Niv. ${niveau.niveau}", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+            Barre(niveau.xpDansNiveau.toFloat() / niveau.xpPourSuivant, Couleurs.rose, 8.dp, Modifier.weight(1f))
+            Text("${niveau.xpDansNiveau} / ${niveau.xpPourSuivant} XP", style = MaterialTheme.typography.labelSmall)
+        }
+
+        Text(
+            when {
+                semaine?.joker == true -> "Joker utilisé cette semaine : ta série est protégée."
+                validee -> "Semaine validée ! Ta série passe à ${pluriel(serie, "semaine")}."
+                else -> "Encore ${pluriel(obligatoires.size - faits, "objectif")} pour valider ta semaine (${pluriel(joursRestants + 1, "jour")} restant${if (joursRestants > 0) "s" else ""})."
+            },
+            fontSize = 13.sp, color = if (validee) Couleurs.vert else Couleurs.texte2, fontWeight = FontWeight.SemiBold,
+        )
+
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TitreSection("Objectifs de la semaine", Modifier.weight(1f))
+            TitreSection("Mes objectifs · $faits sur ${obligatoires.size}", Modifier.weight(1f))
             TextButton(onClick = { modifier = true }) { Text("Modifier") }
         }
 
@@ -122,12 +119,6 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
                 Spacer(Modifier.width(8.dp))
                 Text("Semaine difficile ? Utiliser un joker (${Jeu.jokersDisponibles(etat)})")
             }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Niv. ${niveau.niveau}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Barre(niveau.xpDansNiveau.toFloat() / niveau.xpPourSuivant, Couleurs.ambre, 8.dp, Modifier.weight(1f))
-            Text("${niveau.xpDansNiveau} / ${niveau.xpPourSuivant} XP", style = MaterialTheme.typography.labelSmall)
         }
 
         Button(
@@ -188,7 +179,7 @@ fun LigneObjectif(etat: Etat, semaine: fr.capvae.data.Semaine, o: Objectif, onBa
                     TypeObjectif.REDIGER -> append(if (p.fait) "rédigé" else "${p.detail} caractères")
                     else -> append(if (p.fait) "fait" else if (o.bonus) "facultatif" else "touche quand c'est fait")
                 }
-                append(" · +${Jeu.xpObjectif(o)} XP")
+                append(" · +${Jeu.xpObjectif(o)} XP · +${if (o.bonus) 30 else 20} gélules")
             }
             Text(sous, fontSize = 12.sp, color = if (o.bonus && !p.fait) Couleurs.ambreFonce else Couleurs.texte2)
             if (enCours) {

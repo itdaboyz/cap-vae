@@ -13,7 +13,10 @@ import fr.capvae.data.Seance
 import fr.capvae.data.SeanceEnCours
 import fr.capvae.data.Store
 import fr.capvae.docx.DocxReader
+import fr.capvae.logic.Badges
+import fr.capvae.logic.Boutique
 import fr.capvae.logic.Jeu
+import fr.capvae.docx.AnalyseTexte
 import fr.capvae.notif.Rappels
 import fr.capvae.update.MiseAJour
 import fr.capvae.update.Version
@@ -36,8 +39,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun aujourdHui(): LocalDate = LocalDate.now()
 
+    /** Bilan affiché à la fin d'une séance (les gains se calculent en direct, le Word étant relu). */
+    data class BilanSeance(val minutes: Int, val xpAvant: Int, val gelulesAvant: Int, val caracteresAvant: Int, val objectifsAvant: Int, val cadreId: String?, val graine: Long)
+    val bilanSeance = MutableStateFlow<BilanSeance?>(null)
+
     fun auDemarrage() {
-        store.maj { Jeu.preparerSemaine(it, aujourdHui()) }
+        val maintenant = System.currentTimeMillis()
+        store.maj { e ->
+            var n = Jeu.preparerSemaine(e, aujourdHui())
+            if (n.ouvertures.lastOrNull()?.let { maintenant - it < 10 * 60_000L } != true) n = n.copy(ouvertures = (n.ouvertures + maintenant).takeLast(60))
+            // Passage à la v2 : ce qui est déjà rédigé devient le point de départ, sans fête rétroactive.
+            if (n.accueilFait && !n.departFait) n = n.copy(depart = Jeu.cadresRediges(n).map { it.id }.toSet(), departFait = true)
+            if (n.niveauVu == 0) n = n.copy(niveauVu = Jeu.niveau(Jeu.xp(n)).niveau)
+            if (n.badgesVus == null) n = n.copy(badgesVus = Badges.liste(n).filter { it.obtenu }.map { it.id }.toSet())
+            n
+        }
         relireDocument(silencieux = true)
         val e = etat.value
         if (System.currentTimeMillis() - e.dernierControleMaj > 6 * 3600_000L) verifierMaj(silencieux = true)
@@ -94,7 +110,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val lecture = withContext(Dispatchers.IO) { runCatching { f.inputStream().use { DocxReader.lire(it) } } }
         lecture.onSuccess { l ->
             val avant = etat.value.cadres.values.sumOf { it.caracteres }
-            store.maj { Jeu.appliquerLecture(it, l.caracteres, System.currentTimeMillis()) }
+            val prenom = etat.value.prenom
+            val analyses = l.textes.mapValues { AnalyseTexte.analyser(it.value, prenom) }
+            store.maj { Jeu.appliquerLecture(it, l.caracteres, System.currentTimeMillis(), analyses) }
             val apres = etat.value.cadres.values.sumOf { it.caracteres }
             if (!silencieux) {
                 message.value = when {
@@ -145,6 +163,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = etat.value.enCours ?: return 0
         val minutes = (ecouleMs(s) / 60_000L).toInt().let { m -> s.dureeMin?.let { m.coerceAtMost(it) } ?: m }
         Rappels.annulerFinSeance(getApplication())
+        val e = etat.value
+        val sem = Jeu.semaineCourante(e, aujourdHui())
+        bilanSeance.value = BilanSeance(
+            minutes, Jeu.xp(e), Boutique.gagnees(e), e.cadres.values.sumOf { it.caracteres },
+            sem?.objectifs?.count { !it.bonus && Jeu.progression(e, sem, it).fait } ?: 0, s.cadreId, s.debut,
+        )
         store.maj {
             it.copy(
                 enCours = null,
@@ -190,6 +214,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         e.copy(cadres = e.cadres + (id to nouveau.copy(redigeLe = date)))
     }
 
+    /** Réponse Oui / Non à la question d'une compétence (Non = rien à écrire). */
+    fun repondreCompetence(code: String, oui: Boolean) = store.maj { e ->
+        val ids = fr.capvae.model.Referentiel.cadres.filter { it.competence?.code == code }.map { it.id }
+        e.copy(cadres = e.cadres + ids.associateWith { Jeu.etatCadre(e, it).copy(nonConcerne = !oui) })
+    }
+
+    fun basculerQuestion(cadreId: String, index: Int) = store.maj { e ->
+        val c = Jeu.etatCadre(e, cadreId)
+        val q = if (index in c.questions) c.questions - index else c.questions + index
+        e.copy(cadres = e.cadres + (cadreId to c.copy(questions = q)))
+    }
+
+    // ---------- Point de départ, Pilou et boutique ----------
+
+    /** Fin du premier lancement : ce qui est déjà rédigé devient le point de départ. */
+    fun validerDepart() = store.maj { e ->
+        val n = e.copy(depart = Jeu.cadresRediges(e).map { it.id }.toSet(), departFait = true)
+        n.copy(niveauVu = Jeu.niveau(Jeu.xp(n)).niveau, badgesVus = Badges.liste(n).filter { it.obtenu }.map { it.id }.toSet())
+    }
+
+    fun acheter(id: String) {
+        val refus = Boutique.peutAcheter(etat.value, id)
+        if (refus != null) {
+            message.value = when (refus) {
+                Boutique.Refus.Verrouille -> "Pas encore débloqué : monte de niveau !"
+                Boutique.Refus.PasAssez -> "Pas assez de gélules pour l'instant."
+                Boutique.Refus.DejaAchete -> "Tu l'as déjà."
+                Boutique.Refus.TropDeJokers -> "Tu as déjà 2 jokers en réserve."
+            }
+            return
+        }
+        store.maj { Boutique.acheter(it, id) }
+        if (id.startsWith("icone:")) appliquerIcone()
+        message.value = if (id == "option:joker") "Joker ajouté à ta réserve !" else "Acheté ! Pilou adore."
+    }
+
+    fun equiper(id: String) {
+        store.maj { Boutique.equiper(it, id) }
+        if (id.startsWith("icone:")) appliquerIcone()
+    }
+
+    /** Active l'icône choisie sur l'écran d'accueil du téléphone (une activity-alias par icône). */
+    private fun appliquerIcone() {
+        val ctx = getApplication<Application>()
+        val pm = ctx.packageManager
+        val choisie = etat.value.icone
+        Boutique.icones.forEach { i ->
+            val nom = android.content.ComponentName(ctx, "fr.capvae.Icone_${i.id}")
+            val voulu = if (i.id == choisie) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            runCatching { pm.setComponentEnabledSetting(nom, voulu, android.content.pm.PackageManager.DONT_KILL_APP) }
+        }
+    }
+
+    fun niveauFete(niveau: Int) = store.maj { it.copy(niveauVu = maxOf(it.niveauVu, niveau)) }
+    fun badgesAnnonces(ids: Set<String>) = store.maj { it.copy(badgesVus = (it.badgesVus ?: emptySet()) + ids) }
+    fun fermerBilan() { bilanSeance.value = null }
+
     fun basculerNonConcerne(code: String) = store.maj { e ->
         val ids = fr.capvae.model.Referentiel.cadres.filter { it.competence?.code == code }.map { it.id }
         val nc = ids.all { Jeu.etatCadre(e, it).nonConcerne }
@@ -209,6 +291,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun terminerAccueil(prenom: String, dateDepot: String?) {
         store.maj { it.copy(prenom = prenom.trim(), dateDepot = dateDepot, accueilFait = true) }
+        validerDepart()
         store.maj { e ->
             // Les objectifs de la semaine tiennent compte de la date de dépôt saisie.
             val debut = Jeu.lundi(aujourdHui()).toString()

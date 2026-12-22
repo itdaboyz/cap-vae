@@ -53,20 +53,130 @@ object Jeu {
         return if (estRedige(e)) 1f else (e.caracteres.toFloat() / SEUIL_REDIGE).coerceIn(0f, 1f)
     }
 
+    /** Cadres restants, ceux déjà commencés d'abord (les plus avancés en tête), puis dans l'ordre du livret. */
+    fun cadresAEcrire(etat: Etat): List<Cadre> =
+        cadresRestants(etat).sortedWith(compareByDescending<Cadre> { etatCadre(etat, it.id).caracteres > 0 }
+            .thenByDescending { etatCadre(etat, it.id).caracteres })
+
+    fun competenceTerminee(etat: Etat, code: String): Boolean {
+        val c = Referentiel.competence(code) ?: return false
+        val cadres = Referentiel.cadresDe(c)
+        return cadres.none { etatCadre(etat, it.id).nonConcerne } && cadres.all { estRedige(etatCadre(etat, it.id)) }
+    }
+
+    fun competenceNonExercee(etat: Etat, code: String): Boolean {
+        val c = Referentiel.competence(code) ?: return false
+        return Referentiel.cadresDe(c).all { etatCadre(etat, it.id).nonConcerne }
+    }
+
+    /** Cadres relus (objectif « Relire » coché). */
+    fun cadresRelus(etat: Etat): Set<String> = etat.semaines.flatMap { s ->
+        s.objectifs.filter { it.type == TypeObjectif.RELIRE && it.faitManuel }.mapNotNull { it.cadreId }
+    }.toSet()
+
+    data class Suggestion(val cadreId: String, val raison: String, val relire: Boolean = false)
+
+    /** Trois idées pour la prochaine séance, selon ce qui est déjà fait. */
+    fun suggestions(etat: Etat): List<Suggestion> {
+        val liste = mutableListOf<Suggestion>()
+        val restants = cadresRestants(etat)
+        // 1. Finir le cadre le plus avancé.
+        restants.filter { etatCadre(etat, it.id).caracteres > 0 }.maxByOrNull { etatCadre(etat, it.id).caracteres }?.let { c ->
+            val e = etatCadre(etat, c.id)
+            val resteQ = (c.questions.size - e.questions.size).coerceAtLeast(0)
+            val domaine = c.competence?.domaine
+            val dernier = domaine != null && restants.count { it.competence?.domaine == domaine } == 1
+            val r = buildString {
+                append("Déjà ${e.caracteres} caractères")
+                if (e.questions.isNotEmpty()) append(", plus que $resteQ question${if (resteQ > 1) "s" else ""}")
+                if (dernier) append(" : le finir boucle le domaine $domaine")
+            }
+            liste += Suggestion(c.id, r)
+        }
+        // 2. Un exemple imposé par le livret, pas encore commencé, sinon le prochain du livret.
+        val pasCommences = restants.filter { etatCadre(etat, it.id).caracteres == 0 && it.id !in liste.map { s -> s.cadreId } }
+        (pasCommences.firstOrNull { it.demande?.sous?.contains("imposé") == true } ?: pasCommences.firstOrNull())?.let { c ->
+            liste += Suggestion(c.id, if (c.demande?.sous?.contains("imposé") == true) "Exemple imposé par le livret, pas encore commencé" else "Le prochain du livret, pas encore commencé")
+        }
+        // 3. Relire un cadre rédigé depuis longtemps.
+        val relus = cadresRelus(etat)
+        cadresRediges(etat).filter { it.id !in relus }.minByOrNull { etatCadre(etat, it.id).redigeLe ?: Long.MAX_VALUE }?.let { c ->
+            val le = etatCadre(etat, c.id).redigeLe
+            val semaines = le?.let { ChronoUnit.WEEKS.between(jour(it), LocalDate.now()) } ?: 0
+            liste += Suggestion(c.id, if (semaines >= 1) "Rédigé il y a ${semaines} semaine${if (semaines > 1) "s" else ""}, jamais relu" else "Rédigé, pas encore relu", relire = true)
+        }
+        // Compléter avec les suivants si besoin.
+        for (c in restants) {
+            if (liste.size >= 3) break
+            if (liste.none { it.cadreId == c.id }) liste += Suggestion(c.id, "À écrire")
+        }
+        return liste.take(3)
+    }
+
+    /** Le décor de Pilou du moment : la compétence sur laquelle elle travaille. */
+    fun sceneDuMoment(etat: Etat, aujourdHui: LocalDate): String {
+        val semaine = semaineCourante(etat, aujourdHui)
+        val cadre = semaine?.objectifs?.firstOrNull { it.type == TypeObjectif.REDIGER && !progression(etat, semaine, it).fait }?.cadreId
+            ?: etat.seances.lastOrNull()?.cadreId
+            ?: cadresAEcrire(etat).firstOrNull()?.id
+        val c = cadre?.let { Referentiel.cadre(it) }
+        val heure = java.time.LocalTime.now().hour
+        if (heure >= 23 || heure < 5) return "nuit"
+        return c?.competence?.scene ?: "projet"
+    }
+
+    data class SceneAlbum(val id: String, val nom: String, val groupe: String, val debloquee: Boolean, val condition: String)
+
+    /** L'album « Pilou au travail » : une scène par compétence, plus quelques moments. */
+    fun album(etat: Etat): List<SceneAlbum> {
+        val noms = mapOf(
+            "delivrance" to "Au comptoir", "conciliation" to "Conciliation", "entretien" to "En entretien",
+            "zac" to "En ZAC", "qualite" to "Contrôle qualité", "dmi" to "Traçabilité DMI",
+            "sterilisation" to "À l'autoclave", "environnement" to "Contrôle d'environnement", "stocks" to "Rangement des stocks",
+            "transmissions" to "Transmissions", "formation" to "Tutrice", "recherche" to "Recherche", "amelioration" to "Action qualité",
+        )
+        val l = mutableListOf(SceneAlbum("projet", "Rêve de diplôme", "Projet", estRedige(etatCadre(etat, "projet")), "Rédiger le projet professionnel"))
+        for (c in Referentiel.competences) {
+            val d = Referentiel.domaine(c.domaine)
+            l += SceneAlbum(
+                c.scene, noms[c.scene] ?: c.titre, "Domaine ${d.numero} · ${d.court}", competenceTerminee(etat, c.code),
+                if (competenceNonExercee(etat, c.code)) "${c.code} non exercée" else "Terminer ${c.code}",
+            )
+        }
+        val badges = Badges.liste(etat)
+        l += SceneAlbum("radio", "Au plomb", "Moments", competenceTerminee(etat, "C4"), "Terminer C4 (radiopharmacie)")
+        l += SceneAlbum("nuit", "Garde de nuit", "Moments", badges.any { it.id == "garde" && it.obtenu }, "Badge Garde de nuit")
+        l += SceneAlbum("jury", "Devant le jury", "Moments", "jury" in etat.jalons, "Passer l'entretien avec le jury")
+        return l
+    }
+
     fun tropLong(etat: Etat): List<Cadre> =
         Referentiel.cadres.filter { etatCadre(etat, it.id).caracteres > MAX_CARACTERES }
 
     /** Applique une lecture du Word : met à jour les caractères et la date de rédaction. */
-    fun appliquerLecture(etat: Etat, caracteres: Map<String, Int>, maintenant: Long): Etat {
+    fun appliquerLecture(
+        etat: Etat,
+        caracteres: Map<String, Int>,
+        maintenant: Long,
+        analyses: Map<String, fr.capvae.data.AnalyseCadre> = emptyMap(),
+    ): Etat {
         val cadres = etat.cadres.toMutableMap()
+        val exploits = etat.exploits.toMutableSet()
         for ((id, n) in caracteres) {
             val avant = cadres[id] ?: EtatCadre()
+            if (avant.caracteres > 1700 && n in 1..MAX_CARACTERES) exploits += "ciseaux"
+            if (avant.caracteres - n >= 300 && n > 0) exploits += "cure"
             val apres = avant.copy(caracteres = n)
             cadres[id] = if (estRedige(apres) && avant.redigeLe == null) apres.copy(redigeLe = maintenant)
             else if (!estRedige(apres)) apres.copy(redigeLe = null) else apres
         }
         val total = cadres.values.sumOf { it.caracteres }
-        return etat.copy(cadres = cadres, lectures = (etat.lectures + fr.capvae.data.Lecture(maintenant, total, caracteres.size)).takeLast(400))
+        return etat.copy(
+            cadres = cadres,
+            lectures = (etat.lectures + fr.capvae.data.Lecture(maintenant, total, caracteres.size)).takeLast(400),
+            analyse = if (analyses.isEmpty()) etat.analyse else analyses,
+            exploits = exploits,
+        )
     }
 
     // ---------- Semaines et objectifs ----------
@@ -103,7 +213,7 @@ object Jeu {
     /** Objectifs proposés pour une semaine. */
     fun suggerer(etat: Etat, lundi: LocalDate): List<Objectif> {
         val rythme = rythmeConseille(etat, lundi)
-        val restants = cadresRestants(etat)
+        val restants = cadresAEcrire(etat)
         val liste = mutableListOf<Objectif>()
         liste += Objectif("seances", TypeObjectif.SEANCES, cible = (2 + rythme).coerceAtMost(5))
         restants.take(rythme).forEach { liste += Objectif("rediger-${it.id}", TypeObjectif.REDIGER, cadreId = it.id) }
@@ -225,7 +335,7 @@ object Jeu {
     fun jokersDisponibles(etat: Etat): Int {
         val validees = etat.semaines.count { !it.joker && estValidee(etat, it) }
         val utilises = etat.semaines.count { it.joker }
-        return (1 + validees / 4 - utilises).coerceIn(0, 2)
+        return (1 + validees / 4 + etat.jokersAchetes - utilises).coerceIn(0, 2)
     }
 
     // ---------- XP et niveaux ----------
@@ -233,7 +343,8 @@ object Jeu {
     fun xp(etat: Etat): Int {
         var total = 0
         total += etat.seances.sumOf { (it.minutes * 0.8).roundToInt() }
-        total += cadresRediges(etat).size * 100
+        // Ce qui était déjà écrit avant l'appli compte dans la progression, pas dans l'XP.
+        total += cadresRediges(etat).count { it.id !in etat.depart } * 100
         total += etat.notes.size * 10
         for (s in etat.semaines) {
             if (s.joker) continue
@@ -254,36 +365,6 @@ object Jeu {
             reste -= besoin
             niveau++
         }
-    }
-
-    // ---------- Badges ----------
-
-    data class Badge(val id: String, val nom: String, val description: String, val obtenu: Boolean)
-
-    fun badges(etat: Etat): List<Badge> {
-        val minutes = etat.seances.sumOf { it.minutes }
-        val applicables = cadresApplicables(etat).size
-        val rediges = cadresRediges(etat).size
-        val parSemaine = etat.seances.groupBy { lundi(jour(it.debut)) }
-        val domaineFini = Referentiel.domaines.any { d ->
-            val cadres = Referentiel.cadresDuDomaine(d.numero).filter { !etatCadre(etat, it.id).nonConcerne }
-            cadres.isNotEmpty() && cadres.all { estRedige(etatCadre(etat, it.id)) }
-        }
-        return listOf(
-            Badge("premier_pas", "Premier pas", "Ta première séance d'écriture", etat.seances.isNotEmpty()),
-            Badge("reguliere", "Régulière", "3 séances dans la même semaine", parSemaine.values.any { l -> l.count { it.minutes >= 20 } >= 3 }),
-            Badge("projet", "Projet écrit", "Le projet professionnel est rédigé", estRedige(etatCadre(etat, "projet"))),
-            Badge("serie3", "3 semaines", "3 semaines validées d'affilée", meilleureSerie(etat) >= 3),
-            Badge("serie5", "5 semaines", "5 semaines validées d'affilée", meilleureSerie(etat) >= 5),
-            Badge("serie10", "10 semaines", "10 semaines validées d'affilée", meilleureSerie(etat) >= 10),
-            Badge("domaine", "Domaine fini", "Tous les exemples d'un domaine", domaineFini),
-            Badge("dix_heures", "10 h écrites", "10 heures de séances au total", minutes >= 600),
-            Badge("leve_tot", "Lève-tôt", "Une séance avant 8 h", etat.seances.any { Instant.ofEpochMilli(it.debut).atZone(zone).hour < 8 }),
-            Badge("mi_parcours", "Mi-parcours", "La moitié des exemples rédigés", applicables > 0 && rediges * 2 >= applicables),
-            Badge("complet", "Livret complet", "Tous les exemples rédigés", applicables > 0 && rediges == applicables),
-            Badge("depose", "Livret déposé", "Le livret 2 est déposé", "depose" in etat.jalons),
-            Badge("diplomee", "Diplômée", "Le diplôme est obtenu", "diplomee" in etat.jalons),
-        )
     }
 
     // ---------- Bilan ----------

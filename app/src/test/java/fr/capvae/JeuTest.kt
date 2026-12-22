@@ -6,7 +6,10 @@ import fr.capvae.data.Objectif
 import fr.capvae.data.Seance
 import fr.capvae.data.Semaine
 import fr.capvae.data.TypeObjectif
+import fr.capvae.logic.Badges
+import fr.capvae.logic.Boutique
 import fr.capvae.logic.Jeu
+import fr.capvae.docx.AnalyseTexte
 import fr.capvae.model.Referentiel
 import fr.capvae.update.MiseAJour
 import org.junit.Assert.assertEquals
@@ -113,8 +116,70 @@ class JeuTest {
     @Test
     fun badgeLeveTot() {
         val etat = Etat(seances = listOf(seance(lundi, heure = 7)))
-        assertTrue(Jeu.badges(etat).first { it.id == "leve_tot" }.obtenu)
-        assertFalse(Jeu.badges(Etat()).any { it.obtenu })
+        assertTrue(Badges.liste(etat).first { it.id == "leve_tot" }.obtenu)
+        assertFalse(Badges.liste(Etat()).any { it.obtenu })
+    }
+
+    @Test
+    fun badgesSecretsEtWord() {
+        val analyse = AnalyseTexte.analyser("J'ai vérifié la prescription de stupéfiant ! Puis j'ai alerté le pharmacien ! Ouf ! La PUI et la ZAC, etc.", "Camille")
+        assertTrue(analyse.stupefiant)
+        assertEquals(3, analyse.exclamations)
+        assertEquals(2, analyse.je)
+        assertEquals(setOf("PUI", "ZAC"), analyse.sigles)
+        assertFalse(analyse.prenom)
+        assertTrue(AnalyseTexte.analyser("Ma collègue a dit : bravo Camille.", "Camille").prenom)
+        val etat = Etat(analyse = mapOf("C1-1" to analyse), seances = listOf(seance(LocalDate.of(2027, 8, 13), heure = 23)))
+        val b = Badges.liste(etat).associateBy { it.id }
+        assertTrue(b.getValue("effervescente").obtenu)
+        assertTrue(b.getValue("effervescente").secret)
+        assertTrue(b.getValue("vendredi13").obtenu)
+        assertTrue(b.getValue("garde").obtenu)
+        assertFalse(b.getValue("stups").obtenu) // il faut le mot dans 3 cadres
+    }
+
+    @Test
+    fun cequiEtaitDejaEcritNeDonnePasDXp() {
+        val cadres = mapOf("projet" to EtatCadre(caracteres = 1200), "C1-1" to EtatCadre(caracteres = 1000))
+        val avant = Etat(cadres = cadres, depart = setOf("projet", "C1-1"))
+        assertEquals(0, Jeu.xp(avant))
+        assertEquals(100, Jeu.xp(avant.copy(depart = setOf("projet"))))
+        assertEquals(2, Jeu.cadresRediges(avant).size)
+    }
+
+    @Test
+    fun suggestionsSelonLAvancement() {
+        val etat = Etat(cadres = mapOf("C1-2" to EtatCadre(caracteres = 640, questions = setOf(0, 1)), "C10-1" to EtatCadre(caracteres = 1200, redigeLe = 1L)))
+        val s = Jeu.suggestions(etat)
+        assertEquals("C1-2", s[0].cadreId)
+        assertTrue(s[0].raison.contains("640"))
+        assertEquals("C4-1", s[1].cadreId) // premier exemple imposé pas commencé
+        assertTrue(s[2].relire)
+        assertEquals("C10-1", s[2].cadreId)
+    }
+
+    @Test
+    fun boutiqueEtGelules() {
+        val base = Etat(seances = (1..20).map { seance(lundi.minusDays(it.toLong())) })
+        val solde = Boutique.solde(base)
+        assertTrue(solde >= 200)
+        assertTrue(Boutique.possede(base, "tenue:noeud"))
+        assertEquals(Boutique.Refus.Verrouille, Boutique.peutAcheter(base, "peau:diplomee"))
+        val apres = Boutique.acheter(base, "tenue:lunettes")
+        assertEquals("lunettes", apres.tenue)
+        assertEquals(solde - 60, Boutique.solde(apres))
+        assertEquals(Boutique.Refus.DejaAchete, Boutique.peutAcheter(apres, "tenue:lunettes"))
+        val joker = Boutique.acheter(Etat(), "option:joker")
+        assertEquals(0, joker.jokersAchetes) // pas encore niveau 2
+    }
+
+    @Test
+    fun leLivretSuitLesConsignes() {
+        val c4 = Referentiel.competence("C4")!!
+        assertEquals(listOf("Radiopharmaceutique", "Reconstitution d'anticancéreux", "Préparation au choix"), c4.exemples.map { it.nom })
+        assertEquals("C4 · Ex. 1 · Radiopharmaceutique", Referentiel.cadre("C4-1")!!.libelle)
+        assertTrue(Referentiel.competences.all { it.questions.last().startsWith("Quelles compétences") })
+        assertEquals(13, Referentiel.competences.map { it.scene }.toSet().size)
     }
 
     @Test
@@ -130,5 +195,11 @@ class JeuTest {
         assertEquals("https://x/10.apk", v.apkUrl)
         assertTrue(MiseAJour.comparer("0.10.0", "0.9.9") > 0)
         assertEquals(0, MiseAJour.comparer("1.0", "1.0.0"))
+    }
+
+    @Test
+    fun arcsCompactsDuSvg() {
+        assertEquals("M33 44a27 27 0 0 1 54 0 v34a27 27 0 0 1 -54 0 z", fr.capvae.ui.pilou.normaliserArcs("M33 44a27 27 0 0154 0v34a27 27 0 01-54 0z"))
+        assertEquals("M0 0h4", fr.capvae.ui.pilou.normaliserArcs("M0 0h4"))
     }
 }

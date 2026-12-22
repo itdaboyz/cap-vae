@@ -2,6 +2,7 @@ package fr.capvae.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -36,7 +37,7 @@ fun EcranPreparerSeance(vm: AppViewModel, etat: Etat, onFermer: () -> Unit) {
     // Par défaut : le premier exemple à rédiger des objectifs de la semaine.
     val parDefaut = semaine?.objectifs?.firstOrNull { o ->
         o.type == TypeObjectif.REDIGER && !Jeu.progression(etat, semaine, o).fait
-    }?.cadreId ?: Jeu.cadresRestants(etat).firstOrNull()?.id
+    }?.cadreId ?: Jeu.suggestions(etat).firstOrNull()?.cadreId
     var duree by remember { mutableStateOf<Int?>(25) }
     var cadre by remember { mutableStateOf(parDefaut) }
     var choix by remember { mutableStateOf(false) }
@@ -55,8 +56,9 @@ fun EcranPreparerSeance(vm: AppViewModel, etat: Etat, onFermer: () -> Unit) {
         }
         Text("Sur quoi tu écris ?", style = MaterialTheme.typography.titleMedium)
         Carte(Modifier.fillMaxWidth().clickable { choix = true }) {
-            Text(cadre?.let { Referentiel.cadre(it)?.libelle } ?: "Rien de précis", fontWeight = FontWeight.Bold)
-            Text(cadre?.let { Referentiel.cadre(it)?.competence?.titre } ?: "Relecture, pièces justificatives…", style = MaterialTheme.typography.labelSmall)
+            val c = cadre?.let { Referentiel.cadre(it) }
+            Text(c?.libelle ?: "Rien de précis", fontWeight = FontWeight.Bold)
+            Text(c?.demande?.sous ?: c?.competence?.titre ?: if (c != null) "Ton projet et tes motivations" else "Relecture, pièces justificatives…", style = MaterialTheme.typography.labelSmall)
             Text("Changer", color = Couleurs.vert, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         }
         Text("Écris dans ton livret Word, comme d'habitude. À la fin, l'appli relit le fichier et compte tes caractères.",
@@ -71,27 +73,61 @@ fun EcranPreparerSeance(vm: AppViewModel, etat: Etat, onFermer: () -> Unit) {
     if (choix) DialogueCadre(etat, onChoisir = { cadre = it; choix = false }, onFermer = { choix = false })
 }
 
+/** Choisir sur quoi écrire : 3 suggestions selon l'avancement, puis tout le livret. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DialogueCadre(etat: Etat, onChoisir: (String?) -> Unit, onFermer: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onFermer,
-        confirmButton = { TextButton(onClick = onFermer) { Text("Annuler") } },
-        title = { Text("Choisir un cadre") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                TextButton(onClick = { onChoisir(null) }) { Text("Rien de précis") }
-                Jeu.cadresApplicables(etat).forEach { c ->
-                    val e = Jeu.etatCadre(etat, c.id)
-                    TextButton(onClick = { onChoisir(c.id) }) {
-                        Text(
-                            "${c.libelle} · ${if (Jeu.estRedige(e)) "rédigé" else "${e.caracteres}/1500"}",
-                            Modifier.fillMaxWidth(),
-                        )
+    ModalBottomSheet(onDismissRequest = onFermer, containerColor = Color.White, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Sur quoi j'écris ?", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            val sugg = Jeu.suggestions(etat)
+            if (sugg.isNotEmpty()) Text("SUGGÉRÉ POUR TOI", color = Couleurs.ambre, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+            sugg.forEachIndexed { i, s ->
+                val c = Referentiel.cadre(s.cadreId) ?: return@forEachIndexed
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(if (i == 0) Couleurs.vertFond else Color.White)
+                        .border(if (i == 0) 2.dp else 1.dp, if (i == 0) Couleurs.vert else Couleurs.trait, RoundedCornerShape(14.dp))
+                        .clickable { onChoisir(c.id) }.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text((if (s.relire) "Relire " else "") + c.libelle, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(s.raison, fontSize = 11.sp, color = Couleurs.texte2)
                     }
+                    PuceCadre(etat, c)
                 }
             }
-        },
-    )
+            Text("TOUT LE LIVRET", color = Couleurs.texte2, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            LigneChoix(etat, Referentiel.projet, onChoisir)
+            Referentiel.domaines.forEach { d ->
+                val comps = Referentiel.competences.filter { it.domaine == d.numero && !Jeu.competenceNonExercee(etat, it.code) }
+                if (comps.isEmpty()) return@forEach
+                Text("Domaine ${d.numero} · ${d.court}", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                comps.forEach { comp ->
+                    Text("${comp.code} ${comp.titre}", fontSize = 12.sp, color = Couleurs.texte2)
+                    Referentiel.cadresDe(comp).forEach { LigneChoix(etat, it, onChoisir) }
+                }
+            }
+            TextButton(onClick = { onChoisir(null) }) { Text("Rien de précis cette fois") }
+        }
+    }
+}
+
+@Composable
+private fun LigneChoix(etat: Etat, c: fr.capvae.model.Cadre, onChoisir: (String?) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onChoisir(c.id) }.padding(horizontal = 4.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(c.nomCourt, Modifier.weight(1f), fontSize = 13.sp)
+        PuceCadre(etat, c)
+    }
 }
 
 @Composable
@@ -117,11 +153,10 @@ fun EcranSeance(vm: AppViewModel, etat: Etat, snackbar: SnackbarHostState) {
     LaunchedEffect(termine) { if (termine) fin = true }
 
     val cadre = s.cadreId?.let { Referentiel.cadre(it) }
-    val questions = cadre?.competence?.questions ?: if (cadre?.id == "projet") listOf(
-        "Pourquoi veux-tu ce diplôme ? Qu'est-ce qu'il change pour toi et pour ton travail ?",
-        "Raconte ton parcours en quelques lignes : d'où tu viens, ce qui t'a amenée à la pharmacie hospitalière.",
-    ) else listOf("Choisis une situation vécue et raconte-la simplement, comme à une collègue.")
-    val question = questions[s.question % questions.size]
+    val questions = cadre?.questions ?: listOf("Choisis une situation vécue et raconte-la simplement, comme à une collègue.")
+    val indice = s.question % questions.size
+    val question = questions[indice]
+    val cochees = cadre?.let { Jeu.etatCadre(etat, it.id).questions }.orEmpty()
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, containerColor = Couleurs.fond) { padding ->
         Column(
@@ -161,13 +196,21 @@ fun EcranSeance(vm: AppViewModel, etat: Etat, snackbar: SnackbarHostState) {
             Carte(Modifier.fillMaxWidth(), padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Outlined.Lightbulb, null, tint = Couleurs.ambre, modifier = Modifier.size(16.dp))
-                    Text("QUESTION POUR T'AIDER", color = Couleurs.ambreFonce, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(if (cadre != null) "QUESTION DU LIVRET ${indice + 1} / ${questions.size}" else "POUR T'AIDER", color = Couleurs.ambreFonce, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    if (cadre != null) Text("${cochees.size} traitée${if (cochees.size > 1) "s" else ""}", color = Couleurs.vert, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
                 Text(question, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp)
+                if (cadre != null) Row(
+                    Modifier.clip(RoundedCornerShape(8.dp)).clickable { vm.basculerQuestion(cadre.id, indice) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(indice in cochees, { vm.basculerQuestion(cadre.id, indice) })
+                    Text("J'y ai répondu", fontSize = 13.sp)
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Referentiel.planConseille.forEach { Etiquette(it) }
                 }
-                if (questions.size > 1) TextButton(onClick = { vm.autreQuestion() }, contentPadding = PaddingValues(0.dp)) { Text("Une autre question") }
+                if (questions.size > 1) TextButton(onClick = { vm.autreQuestion() }, contentPadding = PaddingValues(0.dp)) { Text("Question suivante") }
             }
 
             Text("Écris dans ton livret Word. À la fin, l'appli le relit et compte tes caractères.",
