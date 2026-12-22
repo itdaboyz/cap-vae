@@ -78,6 +78,12 @@ fun EcranReglages(vm: AppViewModel, etat: Etat, snackbar: SnackbarHostState, onR
                 style = MaterialTheme.typography.labelSmall)
 
             HorizontalDivider()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Petites vibrations quand Pilou parle", Modifier.weight(1f))
+                Switch(etat.vibrations, { v -> vm.reglages { it.copy(vibrations = v) } })
+            }
+
+            HorizontalDivider()
             Text("Rappels", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Rappels de la semaine", Modifier.weight(1f))

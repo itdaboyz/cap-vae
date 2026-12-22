@@ -10,27 +10,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object Couleurs {
-    val vert = Color(0xFF065F46)
-    val vertMoyen = Color(0xFF10B981)
-    val vertClair = Color(0xFFA7F3D0)
-    val vertFond = Color(0xFFECFDF5)
-    val ambre = Color(0xFFB45309)
-    val ambreFonce = Color(0xFF92400E)
-    val ambreFond = Color(0xFFFFF4E5)
-    val fond = Color(0xFFF5F6F2)
-    val texte = Color(0xFF1C2421)
-    val texte2 = Color(0xFF56605B)
-    val trait = Color(0xFFE5E9E4)
-    val rouge = Color(0xFF991B1B)
-    val rougeFond = Color(0xFFFEF2F2)
-    val indigo = Color(0xFF3730A3)
-    val indigoFond = Color(0xFFEEF2FF)
+    // Palette v3 : tout en rose, prune pour ce qui est fait, pêche pour la série et les alertes douces.
+    // Les anciens noms (vert, ambre) sont gardés pour ne pas tout renommer : ils pointent vers la nouvelle palette.
+    val vert = Color(0xFFDB2777)        // couleur principale (boutons, onglet actif)
+    val vertMoyen = Color(0xFFEC4899)   // barres de progression
+    val vertClair = Color(0xFFFBCFE8)
+    val vertFond = Color(0xFFFDF2F8)
+    val ambre = Color(0xFFB4432F)       // pêche foncé : série, joker, retard
+    val ambreFonce = Color(0xFF8F3424)
+    val ambreFond = Color(0xFFFFE4DC)
+    val peche = Color(0xFFF27059)
+    val fond = Color(0xFFFFF8FB)
+    val texte = Color(0xFF2E1F33)
+    val texte2 = Color(0xFF7A6A7E)
+    val trait = Color(0xFFF3E3EC)
+    val rouge = Color(0xFFBE123C)
+    val rougeFond = Color(0xFFFFF1F2)
+    val indigo = Color(0xFF7C3AED)
+    val indigoFond = Color(0xFFF5F3FF)
     val rose = Color(0xFFDB2777)
     val roseFonce = Color(0xFF9D174D)
     val roseFond = Color(0xFFFDF2F8)
-    val roseTrait = Color(0xFFF3E8F0)
-    val violet = Color(0xFF7C3AED)
+    val roseTrait = Color(0xFFF3E3EC)
+    val violet = Color(0xFF7C3AED)      // prune : fait, validé
     val violetFond = Color(0xFFEDE9FE)
+    val lavande = Color(0xFFF5F3FF)
     val encre = Color(0xFF3B2440)
 }
 
@@ -39,9 +43,9 @@ private val schema = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = Couleurs.vertFond,
     onPrimaryContainer = Couleurs.vert,
-    secondary = Couleurs.ambre,
-    secondaryContainer = Couleurs.ambreFond,
-    onSecondaryContainer = Couleurs.ambreFonce,
+    secondary = Couleurs.violet,
+    secondaryContainer = Couleurs.violetFond,
+    onSecondaryContainer = Couleurs.violet,
     background = Couleurs.fond,
     surface = Couleurs.fond,
     surfaceContainer = Color.White,

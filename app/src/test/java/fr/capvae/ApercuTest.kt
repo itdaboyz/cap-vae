@@ -78,7 +78,8 @@ class ApercuTest {
         EcranSeance(vm, exemple.copy(enCours = SeanceEnCours(System.currentTimeMillis() - 380_000, 25, "C7-1")), SnackbarHostState())
     }
     @Test fun parcours() = capture("3-parcours") { EcranParcours(vm, exemple) }
-    @Test fun historique() = capture("4-historique") { EcranHistorique(vm, exemple) }
+    @Test fun carnet() = capture("4-carnet") { EcranCarnet(vm, exemple) }
+    @Test fun etape() = capture("11-etape") { EcranEtape(vm, exemple, fr.capvae.model.Etapes.liste.first(), {}) }
     @Test fun badges() = capture("5-badges") { EcranBadges(vm, exemple) }
     @Test fun accueil() = capture("0-accueil") { EcranAccueil(vm, Etat()) }
     @Test fun boutique() = capture("6-boutique") { EcranBoutique(vm, exemple, SnackbarHostState(), {}) }

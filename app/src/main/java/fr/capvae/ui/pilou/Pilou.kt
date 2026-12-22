@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import fr.capvae.R
 import fr.capvae.logic.Boutique
 
-enum class Humeur { Content, Clin, Dodo }
+enum class Humeur { Content, Clin, Dodo, Cligne }
 
 /** Couleurs et tenue de Pilou. */
 data class Apparence(val haut: String, val bas: String, val accessoire: String) {
@@ -53,6 +53,7 @@ fun pilouSvg(a: Apparence, humeur: Humeur = Humeur.Content): String {
 <circle cx="52.5" cy="55" r="2.6" fill="#fff"/><circle cx="72.5" cy="55" r="2.6" fill="#fff"/><circle cx="48.5" cy="61" r="1.2" fill="#fff"/><circle cx="68.5" cy="61" r="1.2" fill="#fff"/>"""
         Humeur.Clin -> """<path d="M43.5 58q6.5-6 13 0" stroke="$ENCRE" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="70" cy="58" rx="6.5" ry="8" fill="$ENCRE"/><circle cx="72.5" cy="55" r="2.6" fill="#fff"/>"""
         Humeur.Dodo -> """<path d="M44 59q6 4 12 0M64 59q6 4 12 0" stroke="$ENCRE" stroke-width="3" fill="none" stroke-linecap="round"/>"""
+        Humeur.Cligne -> """<path d="M44 58.5h12M64 58.5h12" stroke="$ENCRE" stroke-width="3.2" fill="none" stroke-linecap="round"/>"""
     }
     val bouche = if (humeur != Humeur.Dodo) """<path d="M55 70q5 5 10 0" stroke="$ENCRE" stroke-width="2.6" fill="#F472B6" stroke-linecap="round"/>"""
     else """<ellipse cx="60" cy="72" rx="3" ry="2.4" fill="$ENCRE"/>"""
@@ -67,6 +68,12 @@ fun pilouSvg(a: Apparence, humeur: Humeur = Humeur.Content): String {
 <path d="M33 60h54" stroke="$ENCRE" stroke-width="2" opacity=".35" fill="none"/>
 <path d="M41 36q4-9 12-11" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7" fill="none"/>
 $yeux<ellipse cx="42" cy="69" rx="5" ry="3.2" fill="#FB7185" opacity=".55"/><ellipse cx="78" cy="69" rx="5" ry="3.2" fill="#FB7185" opacity=".55"/>$bouche$acc</svg>"""
+}
+
+/** Le décor seul (sans Pilou), pour animer Pilou par-dessus. */
+fun decorSvg(id: String): String {
+    val d = PilouData.decors.getValue(id)
+    return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140">${d.svg.replace("<svg x=", "<svg xmlns=\"http://www.w3.org/2000/svg\" x=")}</svg>"""
 }
 
 /** Une scène 200 x 140 : le décor, et Pilou tel que la candidate l'a habillé. */
@@ -156,7 +163,7 @@ fun Scene(id: String, a: Apparence, modifier: Modifier = Modifier, fond: Color =
 // ---------- Bulles de BD ----------
 
 val PoliceBD = FontFamily(Font(R.font.comic_neue_bold, FontWeight.Bold))
-private val Encre = Color(0xFF3B2440)
+internal val Encre = Color(0xFF3B2440)
 
 enum class Queue { Gauche, Haut, Aucune }
 
@@ -168,6 +175,7 @@ fun BulleBD(
     queue: Queue = Queue.Gauche,
     taille: TextUnit = 15.sp,
     centre: Boolean = false,
+    couleurTexte: Color = Encre,
 ) {
     val forme = RoundedCornerShape(18.dp)
     Box(
@@ -182,7 +190,7 @@ fun BulleBD(
     ) {
         Text(
             texte,
-            style = TextStyle(fontFamily = PoliceBD, fontWeight = FontWeight.Bold, fontSize = taille, lineHeight = taille * 1.25f, color = Encre),
+            style = TextStyle(fontFamily = PoliceBD, fontWeight = FontWeight.Bold, fontSize = taille, lineHeight = taille * 1.25f, color = couleurTexte),
             textAlign = if (centre) TextAlign.Center else TextAlign.Start,
         )
     }

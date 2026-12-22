@@ -31,7 +31,7 @@ object Boutique {
         Peau("fer", "Fer", "#9F1239", "#FDA4AF", null, "Pour tenir la distance", 6, 150),
         Peau("charbon", "Charbon", "#27272A", "#71717A", null, "Le côté obscur", 7, 180),
         Peau("omeprazole", "Oméprazole", "#A78BFA", "#F5D0FE", null, "Pour digérer le livret", 8, 180),
-        Peau("sterile", "Pilou stérile", "#BAE6FD", "#F0F9FF", "charlotte", "Tenue de ZAC complète", 9, 200),
+        Peau("sterile", "Pilou stérile", "#BAE6FD", "#F0F9FF", "charlotte", "Tenue de salle blanche complète", 9, 200),
         Peau("diplomee", "Pilou diplômée", "#FDE68A", "#FFFBEB", "diplome", "Le jour du jury", 12, 250),
     )
 
@@ -41,7 +41,7 @@ object Boutique {
 
     /** Icônes de l'appli sur le téléphone (une activity-alias chacune dans le manifeste). */
     val icones = listOf(
-        Icone("boussole", "Boussole", "#065F46", null, 1, 0),
+        Icone("boussole", "Boussole", "#DB2777", null, 1, 0),
         Icone("pilou", "Pilou rose", "#FCE7F3", "classique", 1, 150),
         Icone("paracetamol", "Pilou paracétamol", "#CCFBF1", "paracetamol", 3, 150),
         Icone("lavande", "Pilou lavande", "#EDE9FE", "classique", 5, 150),
@@ -57,7 +57,7 @@ object Boutique {
                 Article("tenue:noeud", Rayon.Tenue, "Nœud rose", "Le nœud du début", 1, 0),
                 Article("tenue:lunettes", Rayon.Tenue, "Lunettes", "Pour relire ses cadres", 1, 60),
                 Article("tenue:noel", Rayon.Tenue, "Bonnet de Noël", "Ho ho ho", 1, 100),
-                Article("tenue:charlotte", Rayon.Tenue, "Charlotte de ZAC", "Hygiène avant tout", 2, 90),
+                Article("tenue:charlotte", Rayon.Tenue, "Charlotte", "Hygiène avant tout", 2, 90),
                 Article("tenue:fleur", Rayon.Tenue, "Fleur", "Un peu de douceur", 3, 120),
                 Article("tenue:stetho", Rayon.Tenue, "Stéthoscope", "Pour faire sérieux", 4, 120),
                 Article("tenue:couronne", Rayon.Tenue, "Couronne", "Reine du livret", 6, 200),
@@ -73,7 +73,7 @@ object Boutique {
     val titres: Map<String, Triple<String, Int, Int>> = linkedMapOf(
         "debutante" to Triple("Plume débutante", 1, 0),
         "reine_stups" to Triple("Reine des stups", 2, 60),
-        "fee_zac" to Triple("Fée de la ZAC", 3, 80),
+        "fee_zac" to Triple("As du conditionnement", 3, 80),
         "assidue" to Triple("Plume assidue", 4, 0),
         "magicienne_dmi" to Triple("Magicienne des DMI", 5, 100),
         "cheffe_autoclave" to Triple("Cheffe de l'autoclave", 6, 100),
@@ -152,6 +152,8 @@ N'oublie pas ton AFGSU 2 en cours de validité le jour de l'entretien.""",
         }
         total += Badges.liste(etat).count { it.obtenu } * 30
         total += (Jeu.niveau(Jeu.xp(etat)).niveau - 1) * 50
+        total += fr.capvae.model.Etapes.liste.count { Jeu.etapeFinie(etat, it) } * 100
+        total += etat.jury.size.coerceAtMost(30) * 5
         return total
     }
 

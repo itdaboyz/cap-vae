@@ -46,27 +46,44 @@ fun EcranBadges(vm: AppViewModel, etat: Etat, onBoutique: () -> Unit = {}, onAlb
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Récompenses", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Text("Pilou", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             SoldeGelules(Boutique.solde(etat), onClick = onBoutique)
         }
 
-        // Niveau et prochains déblocages
-        Row(
+        // Niveau et prochains déblocages, chacun avec son type (tenue, titre, fiche…).
+        Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            PilouVivant(etat.apparence(), taille = 76.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Niveau ${niveau.niveau} · ${Boutique.titreDe(etat)}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                Barre(niveau.xpDansNiveau.toFloat() / niveau.xpPourSuivant, Couleurs.rose, 8.dp)
-                Text("${niveau.xpDansNiveau} / ${niveau.xpPourSuivant} XP", style = MaterialTheme.typography.labelSmall)
-                val suivant = Boutique.nouveautes(niveau.niveau + 1)
-                if (suivant.isNotEmpty()) Text(
-                    "Au niveau ${niveau.niveau + 1} : ${suivant.joinToString { it.nom }}",
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Couleurs.roseFond).padding(horizontal = 8.dp, vertical = 5.dp),
-                    fontSize = 12.sp, color = Couleurs.roseFonce,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PilouVivant(etat.apparence(), taille = 72.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Niveau ${niveau.niveau} · ${Boutique.titreDe(etat)}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    Barre(niveau.xpDansNiveau.toFloat() / niveau.xpPourSuivant, Couleurs.rose, 8.dp)
+                    Text("${niveau.xpDansNiveau} / ${niveau.xpPourSuivant} XP · une séance = 20 XP", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            val suivant = Boutique.nouveautes(niveau.niveau + 1)
+            if (suivant.isNotEmpty()) {
+                Text("Au niveau ${niveau.niveau + 1}, la boutique débloque :", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Couleurs.roseFonce)
+                suivant.chunked(2).forEach { ligne ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ligne.forEach { a ->
+                            Row(
+                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Couleurs.roseFond).padding(6.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                VignetteArticle(etat, a.id, Modifier.size(34.dp), sansNom = true)
+                                Column {
+                                    Text(typeArticle(a.rayon), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = Couleurs.rose, letterSpacing = 0.5.sp)
+                                    Text(a.nom, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
+                            }
+                        }
+                        if (ligne.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                Text("Les badges, eux, ne dépendent pas du niveau : ils se gagnent en écrivant.", style = MaterialTheme.typography.labelSmall)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -75,7 +92,7 @@ fun EcranBadges(vm: AppViewModel, etat: Etat, onBoutique: () -> Unit = {}, onAlb
         }
 
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Couleurs.vert).padding(16.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Couleurs.violet, Color(0xFFA855F7)))).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("BILAN DE LA SEMAINE DERNIÈRE", color = Couleurs.vertClair, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -87,10 +104,10 @@ fun EcranBadges(vm: AppViewModel, etat: Etat, onBoutique: () -> Unit = {}, onAlb
                     color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp,
                 )
                 Text("${formatMinutes(bilan.minutes)} écrites · +${bilan.cadres} exemple${if (bilan.cadres > 1) "s" else ""} · série de ${Jeu.serie(etat, aujourdHui.minusWeeks(1))} sem.",
-                    color = Color(0xFFD1FAE5), fontSize = 13.sp)
-                if (!bilan.validee) Text("Pas grave : chaque semaine est une nouvelle chance.", color = Color(0xFFD1FAE5), fontSize = 13.sp)
+                    color = Color(0xFFFCE7F3), fontSize = 13.sp)
+                if (!bilan.validee) Text("Pas grave : chaque semaine est une nouvelle chance.", color = Color(0xFFFCE7F3), fontSize = 13.sp)
             }
-            if (moment != null) Text("Ton meilleur moment pour écrire : $moment.", color = Color(0xFFD1FAE5), fontSize = 13.sp)
+            if (moment != null) Text("Ton meilleur moment pour écrire : $moment.", color = Color(0xFFFCE7F3), fontSize = 13.sp)
         }
 
         val jokers = Jeu.jokersDisponibles(etat)
@@ -102,7 +119,7 @@ fun EcranBadges(vm: AppViewModel, etat: Etat, onBoutique: () -> Unit = {}, onAlb
             Icon(Icons.Outlined.Shield, null, tint = Couleurs.ambre, modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f)) {
                 Text(if (jokers == 0) "Aucun joker en réserve" else pluriel(jokers, "joker") + if (jokers > 1) " disponibles" else " disponible",
-                    fontWeight = FontWeight.Bold, color = Color(0xFF7C2D12), fontSize = 14.sp)
+                    fontWeight = FontWeight.Bold, color = Color(0xFF8F3424), fontSize = 14.sp)
                 Text("Une semaine de pause sans casser ta série. +1 toutes les 4 semaines validées, ou en boutique.", color = Couleurs.ambreFonce, fontSize = 12.sp)
             }
         }
@@ -173,8 +190,8 @@ private fun CaseBadge(b: Badges.Badge, modifier: Modifier, onClick: () -> Unit) 
                 cache -> Box(Modifier.size(38.dp).clip(CircleShape).background(Couleurs.roseTrait), contentAlignment = Alignment.Center) {
                     Text("?", color = Color(0xFFC4A8BC), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                 }
-                else -> Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFFEEF1EE)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Lock, null, tint = Color(0xFFAEB8B2), modifier = Modifier.size(16.dp))
+                else -> Box(Modifier.size(38.dp).clip(CircleShape).background(Color(0xFFF3E3EC)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Lock, null, tint = Color(0xFFC4A8BC), modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -387,4 +404,13 @@ fun EcranAlbum(etat: Etat, onRetour: () -> Unit) {
             },
         )
     }
+}
+
+fun typeArticle(r: Boutique.Rayon) = when (r) {
+    Boutique.Rayon.Peau -> "TENUE PILOU"
+    Boutique.Rayon.Tenue -> "ACCESSOIRE"
+    Boutique.Rayon.Icone -> "ICÔNE D'APPLI"
+    Boutique.Rayon.Titre -> "TITRE"
+    Boutique.Rayon.Fiche -> "FICHE CONSEIL"
+    Boutique.Rayon.Option -> "OPTION"
 }

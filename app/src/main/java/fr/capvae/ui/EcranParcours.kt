@@ -13,6 +13,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -32,6 +35,9 @@ import fr.capvae.model.Cadre
 import fr.capvae.model.Competence
 import fr.capvae.model.MAX_CARACTERES
 import fr.capvae.model.Referentiel
+import fr.capvae.model.Etape
+import fr.capvae.model.Etapes
+import fr.capvae.model.Tache
 
 const val MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -41,9 +47,9 @@ fun PuceCadre(etat: Etat, cadre: Cadre) {
     val e = Jeu.etatCadre(etat, cadre.id)
     when {
         e.caracteres > MAX_CARACTERES -> EtatPuce("${e.caracteres} / $MAX_CARACTERES", Couleurs.rougeFond, Couleurs.rouge)
-        Jeu.estRedige(e) -> EtatPuce("Rédigé", Color(0xFFD1FAE5), Couleurs.vert)
-        e.caracteres > 0 -> EtatPuce("${e.caracteres} / $MAX_CARACTERES", Color(0xFFFEF3C7), Couleurs.ambreFonce)
-        else -> EtatPuce("À écrire", Color(0xFFEEF1ED), Couleurs.texte2)
+        Jeu.estRedige(e) -> EtatPuce("Rédigé", Couleurs.violetFond, Couleurs.violet)
+        e.caracteres > 0 -> EtatPuce("${e.caracteres} / $MAX_CARACTERES", Couleurs.roseFond, Couleurs.roseFonce)
+        else -> EtatPuce("À écrire", Color(0xFFF3E3EC), Couleurs.texte2)
     }
 }
 
@@ -55,6 +61,8 @@ fun EcranParcours(vm: AppViewModel, etat: Etat) {
     }
     var ouverts by rememberSaveable { mutableStateOf(setOf<Int>()) }
     var fiche by rememberSaveable { mutableStateOf<String?>(null) }
+    var etape by rememberSaveable { mutableStateOf<Int?>(null) }
+    etape?.let { n -> EcranEtape(vm, etat, Etapes.liste.first { it.numero == n }, onRetour = { etape = null }); return }
     val applicables = Jeu.cadresApplicables(etat).size
     val rediges = Jeu.cadresRediges(etat)
     val avant = rediges.count { it.id in etat.depart }
@@ -64,26 +72,27 @@ fun EcranParcours(vm: AppViewModel, etat: Etat) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Mon parcours VAE", style = MaterialTheme.typography.headlineMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Carte(Modifier.weight(1f)) {
-                Text("Exemples rédigés", style = MaterialTheme.typography.labelSmall)
-                Text("${rediges.size} / $applicables", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Couleurs.vert)
-                Text(if (avant > 0) "dont $avant avant l'appli" else "${Jeu.pourcentage(etat)} % du livret", style = MaterialTheme.typography.labelSmall)
-            }
-            Carte(Modifier.weight(1f), fond = Couleurs.ambreFond) {
-                Text("Dépôt visé", fontSize = 12.sp, color = Couleurs.ambreFonce)
+        Text("Mon livret", style = MaterialTheme.typography.headlineMedium)
+        // Progression globale, bien en vue : grand anneau autour du livret.
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Couleurs.rose, Couleurs.violet)))
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            AnneauLivret(Jeu.progressionLivret(etat), taille = 96.dp, epaisseur = 9.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("${(Jeu.progressionLivret(etat) * 100).toInt()} %", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text("${rediges.size} sur $applicables rédigés" + if (avant > 0) ", dont $avant avant l'appli" else "",
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
                     when {
-                        semainesRestantes == null -> "À fixer"
-                        semainesRestantes <= 0 -> "Cette sem."
-                        else -> "$semainesRestantes sem."
+                        semainesRestantes == null -> "Date de dépôt à fixer dans les réglages"
+                        semainesRestantes <= 0 -> "Dépôt visé cette semaine"
+                        else -> "Dépôt visé dans $semainesRestantes sem. · ${pluriel(Jeu.rythmeConseille(etat, aujourdHui), "exemple")} par semaine"
                     },
-                    fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF9A3412),
-                )
-                Text(
-                    if (semainesRestantes == null) "dans les réglages" else "${pluriel(Jeu.rythmeConseille(etat, aujourdHui), "exemple")} / sem.",
-                    fontSize = 12.sp, color = Couleurs.ambreFonce,
+                    fontSize = 12.sp, color = Color.White.copy(alpha = 0.9f),
                 )
             }
         }
@@ -156,7 +165,7 @@ fun EcranParcours(vm: AppViewModel, etat: Etat) {
                 }
                 if (ouvert) {
                     Referentiel.competences.filter { it.domaine == d.numero }.forEach { c ->
-                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = Color(0xFFEEF1ED))
+                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = Color(0xFFF3E3EC))
                         BlocCompetence(vm, etat, c, onFiche = { fiche = it })
                     }
                     Spacer(Modifier.height(6.dp))
@@ -164,13 +173,13 @@ fun EcranParcours(vm: AppViewModel, etat: Etat) {
             }
         }
 
-        TitreSection("Après l'écriture")
+        val enCours = Jeu.etapeEnCours(etat)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Box(Modifier.weight(1f)) { TitreSection("Après l'écriture") }
+            Text(enCours?.let { "Étape ${it.numero} sur ${Etapes.liste.size}" } ?: "Tout est fait !", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Couleurs.rose)
+        }
         Carte(Modifier.fillMaxWidth()) {
-            Jalon(etat, "pieces", "Pièces justificatives numérotées", null) { vm.basculerJalon("pieces") }
-            Jalon(etat, "relu", "Relecture avec l'accompagnateur", null) { vm.basculerJalon("relu") }
-            Jalon(etat, "depose", "Dépôt du livret 2", etat.dateDepot?.let { "Objectif : ${it.split("-").reversed().joinToString("/")}" } ?: "Date dans le courrier de recevabilité") { vm.basculerJalon("depose") }
-            Jalon(etat, "jury", "Entretien avec le jury", "45 min max · AFGSU 2 valide ce jour-là") { vm.basculerJalon("jury") }
-            Jalon(etat, "diplomee", "Diplôme obtenu", null) { vm.basculerJalon("diplomee") }
+            Etapes.liste.forEach { e -> LigneEtape(etat, e, e == enCours) { etape = e.numero } }
         }
     }
 
@@ -183,8 +192,8 @@ private fun BlocCompetence(vm: AppViewModel, etat: Etat, c: Competence, onFiche:
     val cadres = Referentiel.cadresDe(c)
     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${c.code} · ${c.titre}", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (nonExercee) Color(0xFF8A938E) else Couleurs.texte)
-            if (!nonExercee && Jeu.competenceTerminee(etat, c.code)) EtatPuce("Terminée", Color(0xFFD1FAE5), Couleurs.vert)
+            Text("${c.code} · ${c.titre}", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (nonExercee) Color(0xFFA396A6) else Couleurs.texte)
+            if (!nonExercee && Jeu.competenceTerminee(etat, c.code)) EtatPuce("Terminée", Couleurs.violetFond, Couleurs.violet)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(c.question, Modifier.weight(1f), fontSize = 11.sp, color = Couleurs.texte2, lineHeight = 14.sp)
@@ -194,7 +203,7 @@ private fun BlocCompetence(vm: AppViewModel, etat: Etat, c: Competence, onFiche:
             Text(
                 "Tu coches « Non » dans le livret : rien à écrire ici, et ça ne compte pas dans ta progression.",
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Couleurs.fond).padding(horizontal = 10.dp, vertical = 8.dp),
-                fontSize = 11.sp, color = Color(0xFF8A938E),
+                fontSize = 11.sp, color = Color(0xFFA396A6),
             )
         } else cadres.forEach { cadre ->
             LigneExemple(etat, cadre, sous = cadre.demande?.sous) { onFiche(cadre.id) }
@@ -230,24 +239,103 @@ private fun LigneExemple(etat: Etat, cadre: Cadre, sous: String?, onClick: () ->
             if (sous != null) Text(sous, fontSize = 11.sp, color = Couleurs.texte2)
         }
         PuceCadre(etat, cadre)
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Ouvrir", tint = Color(0xFF8A938E), modifier = Modifier.size(18.dp))
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Ouvrir", tint = Color(0xFFA396A6), modifier = Modifier.size(18.dp))
     }
 }
 
 @Composable
-private fun Jalon(etat: Etat, id: String, titre: String, sous: String?, onClick: () -> Unit) {
-    val fait = id in etat.jalons
+private fun LigneEtape(etat: Etat, e: Etape, enCours: Boolean, onClick: () -> Unit) {
+    val finie = Jeu.etapeFinie(etat, e)
+    val faites = Jeu.tachesFaites(etat, e)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onClick() }.padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Checkbox(fait, { onClick() }, modifier = Modifier.size(24.dp))
+        val couleur = when { finie -> Couleurs.violet; enCours -> Couleurs.rose; else -> Color(0xFFD9C7D3) }
+        Box(
+            Modifier.size(30.dp).clip(CircleShape).background(if (finie) Couleurs.violet else Color.White)
+                .border(3.dp, couleur, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (finie) Icon(Icons.Outlined.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            else Text("${e.numero}", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = couleur)
+        }
         Column(Modifier.weight(1f)) {
-            Text(titre, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (fait) Couleurs.texte2 else Couleurs.texte)
-            if (sous != null) Text(sous, style = MaterialTheme.typography.labelSmall)
+            Text(e.titre, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = if (finie || enCours) Couleurs.texte else Couleurs.texte2)
+            Text(if (finie) "Terminée" else "${e.resume} · $faites / ${e.taches.size}", style = MaterialTheme.typography.labelSmall)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Ouvrir", tint = Color(0xFFA396A6), modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Une étape après l'écriture : progression des 4 étapes, Pilou, et les tâches avec leurs dates et notes. */
+@Composable
+fun EcranEtape(vm: AppViewModel, etat: Etat, e: Etape, onRetour: () -> Unit) {
+    BackHandler(onBack = onRetour)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onRetour) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Retour") }
+            Text(e.titre, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            AnneauLivret(Jeu.progressionLivret(etat), taille = 40.dp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Etapes.liste.forEach { x ->
+                Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(9.dp)).background(
+                    when { Jeu.etapeFinie(etat, x) -> Couleurs.violet; x == e -> Couleurs.rose; else -> Couleurs.trait },
+                ))
+            }
+        }
+        Row {
+            Etapes.liste.forEach { x ->
+                Text("${x.numero} · ${x.court}", Modifier.weight(1f), fontSize = 11.sp,
+                    color = if (x == e) Couleurs.rose else Couleurs.texte2, fontWeight = if (x == e) FontWeight.ExtraBold else FontWeight.Normal)
+            }
+        }
+        Box(Modifier.fillMaxWidth()) {
+            fr.capvae.ui.pilou.Scene(e.scene, etat.apparence(), Modifier.fillMaxWidth(), fond = Couleurs.roseFond)
+            fr.capvae.ui.pilou.BulleBD(e.parole, Modifier.align(Alignment.TopEnd).padding(10.dp).widthIn(max = 180.dp), queue = fr.capvae.ui.pilou.Queue.Aucune, taille = 13.sp)
+        }
+        Carte(Modifier.fillMaxWidth()) {
+            e.taches.forEachIndexed { i, t ->
+                if (i > 0) HorizontalDivider(color = Couleurs.trait)
+                LigneTache(vm, etat, t)
+            }
+        }
+        Text("Chaque étape terminée rapporte 100 gélules.", style = MaterialTheme.typography.labelSmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun LigneTache(vm: AppViewModel, etat: Etat, t: Tache) {
+    val fait = t.id in etat.taches
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Checkbox(fait, { vm.basculerTache(t.id) }, colors = CheckboxDefaults.colors(checkedColor = Couleurs.violet))
+        Column(Modifier.weight(1f).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(t.titre, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (fait) Couleurs.violet else Couleurs.texte)
+            Text(aideTache(etat, t), style = MaterialTheme.typography.labelSmall)
+            t.note?.let { libelle ->
+                var texte by remember(t.id) { mutableStateOf(etat.notesTaches[t.id].orEmpty()) }
+                OutlinedTextField(texte, { texte = it; vm.noteTache(t.id, it) }, Modifier.fillMaxWidth(), label = { Text(libelle) }, singleLine = true)
+            }
+            t.date?.let { libelle -> ChampDate(libelle, etat.datesTaches[t.id]) { vm.dateTache(t.id, it) } }
         }
     }
+}
+
+/** Aide de la tâche, complétée par ce que l'appli sait déjà. */
+private fun aideTache(etat: Etat, t: Tache): String = when (t.id) {
+    "relire_exemples" -> Jeu.tropLong(etat).size.let { if (it > 0) "${t.aide} · ${pluriel(it, "exemple")} trop long${if (it > 1) "s" else ""}" else t.aide }
+    "questions" -> {
+        val cadres = Jeu.cadresRediges(etat).filter { it.competence != null }
+        val complets = cadres.count { c -> Jeu.etatCadre(etat, c.id).questions.count { it < c.questions.size } >= c.questions.size }
+        "${t.aide} · toutes cochées pour $complets exemple${if (complets > 1) "s" else ""} sur ${cadres.size}"
+    }
+    "entrainement" -> "${t.aide} · ${etat.jury.size} pour l'instant"
+    else -> t.aide
 }
 
 /** La fiche d'un exemple : consigne et questions officielles, caractères, et actions. */
@@ -268,7 +356,7 @@ fun FicheExemple(vm: AppViewModel, etat: Etat, cadre: Cadre, onFermer: () -> Uni
             Text(
                 "Consigne du livret : ${cadre.consigne}",
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Couleurs.ambreFond).padding(12.dp),
-                fontSize = 12.sp, color = Color(0xFF7C2D12), lineHeight = 17.sp,
+                fontSize = 12.sp, color = Color(0xFF8F3424), lineHeight = 17.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Barre(Jeu.progressionCadre(etat, cadre.id), if (Jeu.estRedige(e)) Couleurs.vertMoyen else Couleurs.ambre, 8.dp, Modifier.weight(1f))

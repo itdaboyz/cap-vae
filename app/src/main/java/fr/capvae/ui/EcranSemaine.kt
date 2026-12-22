@@ -56,17 +56,26 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AnneauLivret(Jeu.progressionLivret(etat), taille = 54.dp, epaisseur = 6.dp)
             Column(Modifier.weight(1f)) {
-                Text("Semaine du ${lundi.format(fmt)} au ${lundi.plusDays(6).format(fmt)}", style = MaterialTheme.typography.labelSmall)
-                Text(if (etat.prenom.isBlank()) salut else "$salut ${etat.prenom}", style = MaterialTheme.typography.headlineMedium)
-                Text(fr.capvae.logic.Boutique.titreDe(etat), fontSize = 12.sp, color = Couleurs.roseFonce, fontWeight = FontWeight.Bold)
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pastille(pluriel(serie, "sem."), Couleurs.ambreFond, Color(0xFF9A3412), Icons.Outlined.LocalFireDepartment)
-                SoldeGelules(fr.capvae.logic.Boutique.solde(etat), onClick = onBoutique)
+                Text("Semaine du ${lundi.format(fmt)} au ${lundi.plusDays(6).format(fmt)}", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Text(
+                    if (etat.prenom.isBlank()) salut else "$salut ${etat.prenom}",
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 23.sp), maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    "Livret à ${(Jeu.progressionLivret(etat) * 100).toInt()} % · ${fr.capvae.logic.Boutique.titreDe(etat)}",
+                    fontSize = 12.sp, color = Couleurs.roseFonce, fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
             }
             IconButton(onClick = onReglages) { Icon(Icons.Outlined.Settings, "Réglages", tint = Couleurs.texte2) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Pastille("$serie sem.", Couleurs.ambreFond, Color(0xFFB4432F), Icons.Outlined.LocalFireDepartment)
+            SoldeGelules(fr.capvae.logic.Boutique.solde(etat), onClick = onBoutique)
         }
 
         if (nouvelleVersion != null) {
@@ -89,14 +98,22 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
             }
         }
 
-        // Pilou au centre, dans la scène de la compétence en cours.
+        // Pilou au centre : il parle (bulle tapée, phrases au hasard) au-dessus de la scène de son poste.
         val scene = Jeu.sceneDuMoment(etat, aujourdHui)
-        Box(Modifier.fillMaxWidth()) {
-            fr.capvae.ui.pilou.Scene(scene, etat.apparence(), Modifier.fillMaxWidth(), fond = if (scene == "nuit") Color(0xFF312E81) else Color(0xFFF0F9FF))
-            fr.capvae.ui.pilou.BulleBD(
-                fr.capvae.logic.Paroles.accueil(etat, aujourdHui),
-                Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 10.dp).widthIn(max = 190.dp),
-                queue = fr.capvae.ui.pilou.Queue.Aucune, taille = 14.sp,
+        val phrases = remember(etat.seances.size, etat.cadres, aujourdHui) { fr.capvae.logic.Paroles.repertoire(etat, aujourdHui) }
+        var iPhrase by remember(phrases) { mutableIntStateOf(0) }
+        if (fr.capvae.ui.pilou.LocalAnimations.current) LaunchedEffect(iPhrase, phrases) {
+            kotlinx.coroutines.delay(12_000)
+            iPhrase = (iPhrase + 1) % phrases.size
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            fr.capvae.ui.pilou.BulleTapee(
+                phrases[iPhrase % phrases.size], Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp), taille = 15.sp, vibrer = etat.vibrations,
+            )
+            fr.capvae.ui.pilou.ScenePilouVivante(
+                scene, etat.apparence(), Modifier.fillMaxWidth().padding(top = 8.dp),
+                fond = if (scene == "nuit") Color(0xFF312E81) else Couleurs.roseFond,
+                onToucher = { iPhrase = (iPhrase + 1) % phrases.size },
             )
         }
 
@@ -112,7 +129,7 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
                 validee -> "Semaine validée ! Ta série passe à ${pluriel(serie, "semaine")}."
                 else -> "Encore ${pluriel(obligatoires.size - faits, "objectif")} pour valider ta semaine (${pluriel(joursRestants + 1, "jour")} restant${if (joursRestants > 0) "s" else ""})."
             },
-            fontSize = 13.sp, color = if (validee) Couleurs.vert else Couleurs.texte2, fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp, color = if (validee) Couleurs.violet else Couleurs.texte2, fontWeight = FontWeight.SemiBold,
         )
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,7 +180,7 @@ fun LigneObjectif(etat: Etat, semaine: fr.capvae.data.Semaine, o: Objectif, onBa
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White)
+            .background(if (p.fait) Couleurs.lavande else Color.White)
             .then(if (enCours) Modifier.border(BorderStroke(2.dp, Couleurs.vertClair), RoundedCornerShape(14.dp)) else Modifier)
             .clickable(enabled = manuel) { onBasculer() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -171,7 +188,7 @@ fun LigneObjectif(etat: Etat, semaine: fr.capvae.data.Semaine, o: Objectif, onBa
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when {
-            p.fait -> Icon(Icons.Filled.CheckCircle, "Fait", tint = Couleurs.vert, modifier = Modifier.size(26.dp))
+            p.fait -> Icon(Icons.Filled.CheckCircle, "Fait", tint = Couleurs.violet, modifier = Modifier.size(26.dp))
             o.bonus -> Icon(Icons.Outlined.StarOutline, null, tint = Couleurs.ambre, modifier = Modifier.size(26.dp))
             else -> Icon(Icons.Outlined.Circle, null, tint = Couleurs.vert, modifier = Modifier.size(26.dp))
         }
