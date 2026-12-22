@@ -45,6 +45,8 @@ class MiseAJourTest {
 
     @Test
     fun laConfirmationDAndroidEstOuverteParLActiviteVisible() {
+        // Animations coupées comme dans les réglages d'accessibilité d'Android : Robolectric ne fait pas tourner les boucles d'images.
+        android.provider.Settings.Global.putFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         val activite = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val confirmation = Intent("android.content.pm.action.CONFIRM_INSTALL")
         RetourInstallation().onReceive(ctx, retour(PackageInstaller.STATUS_PENDING_USER_ACTION) { putExtra(Intent.EXTRA_INTENT, confirmation) })

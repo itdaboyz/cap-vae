@@ -151,12 +151,25 @@ fun PilouSaute(a: Apparence, modifier: Modifier = Modifier, taille: Dp = 190.dp)
 
 @Composable
 fun Scene(id: String, a: Apparence, modifier: Modifier = Modifier, fond: Color = Color(0xFFFDF2F8), humeur: Humeur = Humeur.Content, gris: Boolean = false) {
-    val dessin = remember(id, a, humeur) { DessinSvg.lire(sceneSvg(id, a, humeur)) }
-    Box(
+    val d = PilouData.decors.getValue(id)
+    val apparence = if (d.accessoire != null) a.copy(accessoire = d.accessoire) else a
+    // Une scène grisée (pas encore débloquée) reste immobile.
+    val temps = if (gris) remember { mutableFloatStateOf(1.3f) } else rememberTemps()
+    BoxWithConstraints(
         modifier.aspectRatio(200f / 140f).clip(RoundedCornerShape(16.dp)).background(fond)
             .graphicsLayer { if (gris) alpha = 0.35f },
     ) {
-        Canvas(Modifier.fillMaxSize()) { dessin.dessiner(this) }
+        val k = maxWidth / 200f
+        DecorAnime(id, temps, Modifier.fillMaxSize())
+        Box(
+            Modifier.offset(x = k * d.x, y = k * d.y).size(k * 110f).graphicsLayer {
+                val t = temps.value
+                val r = respiration(t)
+                scaleX = 1f + r * 0.025f; scaleY = 1f - r * 0.025f
+                rotationZ = penche(t)
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.92f)
+            },
+        ) { Pilou(apparence, Modifier.fillMaxSize(), k * 110f, humeur) }
     }
 }
 
