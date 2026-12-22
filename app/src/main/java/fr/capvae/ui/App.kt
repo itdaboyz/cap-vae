@@ -27,7 +27,6 @@ fun App(vm: AppViewModel) {
     val message by vm.message.collectAsStateWithLifecycle()
     var onglet by rememberSaveable { mutableStateOf(Onglet.Semaine) }
     var reglages by rememberSaveable { mutableStateOf(false) }
-    var preparerSeance by rememberSaveable { mutableStateOf(false) }
     var boutique by rememberSaveable { mutableStateOf(false) }
     var album by rememberSaveable { mutableStateOf(false) }
     val bilanSeance by vm.bilanSeance.collectAsStateWithLifecycle()
@@ -48,7 +47,6 @@ fun App(vm: AppViewModel) {
         etat.enCours != null -> EcranSeance(vm, etat, snackbar)
         bilanSeance != null -> EcranFinSeance(vm, etat, bilanSeance!!, onFermer = { vm.fermerBilan() })
         etat.niveauVu in 1 until niveau -> FeteNiveau(etat, etat.niveauVu + 1, onFermer = { vm.niveauFete(etat.niveauVu + 1) })
-        preparerSeance -> EcranPreparerSeance(vm, etat, onFermer = { preparerSeance = false })
         reglages -> EcranReglages(vm, etat, snackbar, onRetour = { reglages = false })
         boutique -> EcranBoutique(vm, etat, snackbar, onRetour = { boutique = false })
         album -> EcranAlbum(etat, onRetour = { album = false })
@@ -74,9 +72,11 @@ fun App(vm: AppViewModel) {
             },
         ) { padding ->
             if (nouveauxBadges.isNotEmpty()) FeteBadges(etat, nouveauxBadges, onFermer = { vm.badgesAnnonces(nouveauxBadges.map { it.id }.toSet()) })
+            // Retour d'Android : revenir d'abord à l'onglet Semaine plutôt que de fermer l'appli.
+            androidx.activity.compose.BackHandler(enabled = onglet != Onglet.Semaine) { onglet = Onglet.Semaine }
             Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
                 when (onglet) {
-                    Onglet.Semaine -> EcranSemaine(vm, etat, onSeance = { preparerSeance = true }, onReglages = { reglages = true }, onBoutique = { boutique = true })
+                    Onglet.Semaine -> EcranSemaine(vm, etat, onReglages = { reglages = true }, onBoutique = { boutique = true })
                     Onglet.Parcours -> EcranParcours(vm, etat)
                     Onglet.Carnet -> EcranCarnet(vm, etat)
                     Onglet.Badges -> EcranBadges(vm, etat, onBoutique = { boutique = true }, onAlbum = { album = true })

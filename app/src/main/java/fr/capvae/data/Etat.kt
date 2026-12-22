@@ -108,6 +108,14 @@ data class Etat(
     val jury: Map<String, Int> = emptyMap(),
     val rappelsActifs: Boolean = true,
     val rappelHeure: Int = 19,
+    /** Durée habituelle d'une séance en minutes (0 = libre). */
+    val dureeHabituelle: Int = 25,
+    /** Séances visées par semaine (null = l'appli propose selon le rythme). */
+    val seancesParSemaine: Int? = null,
+    /** Jour où elle écrit le plus (1 = lundi … 7 = dimanche) : Pilou relance la veille. */
+    val jourEcriture: Int = 5,
+    /** Notification quand une nouvelle version sort. */
+    val notifVersions: Boolean = true,
     val dernierControleMaj: Long = 0,
     val accueilFait: Boolean = false,
     /** Cadres déjà rédigés avant de commencer avec l'appli : ils comptent dans la progression, pas dans l'XP. */

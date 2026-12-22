@@ -40,6 +40,7 @@ object Rappels {
     suspend fun verifierVersion(context: Context) {
         val prefs = context.getSharedPreferences("rappels", Context.MODE_PRIVATE)
         val maintenant = System.currentTimeMillis()
+        if (!Store.get(context).etat.value.notifVersions) return
         if (maintenant - prefs.getLong("maj-controle", 0) < 6 * 3600_000L) return
         prefs.edit().putLong("maj-controle", maintenant).apply()
         val v = runCatching { fr.capvae.update.MiseAJour.verifier() }.getOrNull() ?: return
@@ -97,7 +98,7 @@ object Rappels {
     }
 
     /**
-     * Au plus 3 rappels par semaine : lundi (objectifs), jeudi soir si elle a pris du retard,
+     * Au plus 3 rappels par semaine : lundi (objectifs), la veille de son jour d'écriture,
      * dimanche après-midi si la semaine n'est pas validée. Renvoie (clé, titre, texte).
      */
     fun choisirRappel(context: Context, maintenant: LocalTime, aujourdHui: LocalDate): Triple<String, String, String>? {
@@ -113,11 +114,12 @@ object Rappels {
             val (titre, texte) = Paroles.notifLundi(serie)
             return Triple("lundi-$aujourdHui", titre, texte)
         }
-        if (aujourdHui.dayOfWeek == DayOfWeek.THURSDAY && maintenant.hour >= etat.rappelHeure &&
-            !validee && obligatoires.isNotEmpty() && faits * 2 < obligatoires.size
+        // La veille de son jour d'écriture (jeudi soir par défaut, pour un vendredi).
+        if (aujourdHui.plusDays(1).dayOfWeek.value == etat.jourEcriture.coerceIn(1, 7) && maintenant.hour >= etat.rappelHeure &&
+            !validee && obligatoires.isNotEmpty()
         ) {
-            val (titre, texte) = Paroles.notifJeudi(faits, obligatoires.size)
-            return Triple("jeudi-$aujourdHui", titre, texte)
+            val (titre, texte) = Paroles.notifVeille(faits, obligatoires.size)
+            return Triple("veille-$aujourdHui", titre, texte)
         }
         if (aujourdHui.dayOfWeek == DayOfWeek.SUNDAY && maintenant.hour >= 15 && !validee && obligatoires.isNotEmpty()) {
             val (titre, texte) = Paroles.notifDimanche(obligatoires.size - faits, serie, Jeu.jokersDisponibles(etat) > 0)

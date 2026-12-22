@@ -38,19 +38,19 @@ data class Competence(
 data class Cadre(val id: String, val competence: Competence?, val numero: Int) {
     val demande: ExempleDemande? get() = competence?.exemples?.getOrNull(numero - 1)
 
-    /** Nom complet, par ex. « C4 · Ex. 1 · Radiopharmaceutique ». */
+    /** Nom complet, par ex. « C4 · Exemple 1 · Radiopharmaceutique ». */
     val libelle: String
         get() = when {
             competence == null -> "Projet professionnel"
             else -> "${competence.code} · ${nomCourt}"
         }
 
-    /** Nom sans la compétence, par ex. « Ex. 1 · Radiopharmaceutique ». */
+    /** Nom sans la compétence, par ex. « Exemple 1 · Radiopharmaceutique ». */
     val nomCourt: String
         get() = when {
             competence == null -> "Projet professionnel"
             competence.nbExemples == 1 -> "Exemple · ${demande?.nom}"
-            else -> "Ex. $numero · ${demande?.nom}"
+            else -> "Exemple $numero · ${demande?.nom}"
         }
 
     val questions: List<String> get() = competence?.questions ?: Referentiel.questionsProjet

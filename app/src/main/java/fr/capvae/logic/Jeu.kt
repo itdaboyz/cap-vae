@@ -281,12 +281,15 @@ object Jeu {
         "Lire un exemple à voix haute",
     )
 
+    /** Séances proposées quand elle n'a pas choisi son rythme dans les réglages. */
+    fun seancesConseillees(etat: Etat, lundi: LocalDate): Int = (2 + rythmeConseille(etat, lundi)).coerceAtMost(5)
+
     /** Objectifs proposés pour une semaine. */
     fun suggerer(etat: Etat, lundi: LocalDate): List<Objectif> {
         val rythme = rythmeConseille(etat, lundi)
         val restants = cadresAEcrire(etat)
         val liste = mutableListOf<Objectif>()
-        liste += Objectif("seances", TypeObjectif.SEANCES, cible = (2 + rythme).coerceAtMost(5))
+        liste += Objectif("seances", TypeObjectif.SEANCES, cible = etat.seancesParSemaine ?: seancesConseillees(etat, lundi))
         restants.take(rythme).forEach { liste += Objectif("rediger-${it.id}", TypeObjectif.REDIGER, cadreId = it.id) }
         liste += Objectif("notes", TypeObjectif.NOTES, cible = 2)
         val aRelire = cadresRediges(etat).maxByOrNull { etatCadre(etat, it.id).redigeLe ?: 0 }
@@ -349,10 +352,10 @@ object Jeu {
     }
 
     fun libelle(o: Objectif): String = when (o.type) {
-        TypeObjectif.SEANCES -> "${o.cible} séances d'écriture de 25 min"
+        TypeObjectif.SEANCES -> if (o.cible == 1) "1 séance d'écriture" else "${o.cible} séances d'écriture"
         TypeObjectif.REDIGER -> "Rédiger ${Referentiel.cadre(o.cadreId ?: "")?.libelle ?: "un exemple"}"
         TypeObjectif.CARACTERES -> "Écrire ${o.cible} caractères"
-        TypeObjectif.NOTES -> if (o.cible == 1) "Noter 1 idée de situation vécue" else "Noter ${o.cible} idées de situations vécues"
+        TypeObjectif.NOTES -> if (o.cible == 1) "Noter 1 idée" else "Noter ${o.cible} idées"
         TypeObjectif.RELIRE -> "Relire ${Referentiel.cadre(o.cadreId ?: "")?.libelle ?: "un exemple"}"
         TypeObjectif.LIBRE -> (if (o.bonus) "Défi bonus : " else "") + (o.texte ?: "")
     }

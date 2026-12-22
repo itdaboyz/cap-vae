@@ -109,6 +109,11 @@ object Paroles {
     fun notifJeudi(faits: Int, total: Int): Pair<String, String> =
         "Pilou : on fait le point ?" to "Pas de panique, $faits sur $total. Une séance ce soir et on est dans les clous. Je prépare le café !"
 
+    /** La veille de son jour d'écriture. */
+    fun notifVeille(faits: Int, total: Int): Pair<String, String> =
+        if (faits * 2 < total) notifJeudi(faits, total)
+        else "Pilou : demain, on écrit ?" to "Demain, c'est ton jour d'écriture. Je garde ta place au chaud !"
+
     fun notifDimanche(reste: Int, serie: Int, joker: Boolean): Pair<String, String> =
         (if (serie > 0) "Pilou : ta série de $serie semaine${if (serie > 1) "s" else ""} est en danger !" else "Pilou : dernier jour de la semaine") to
             ("Il reste $reste objectif${if (reste > 1) "s" else ""} pour valider la semaine." + if (joker) " Sinon, j'ai un joker pour toi." else "")

@@ -177,7 +177,7 @@ class JeuTest {
     fun leLivretSuitLesConsignes() {
         val c4 = Referentiel.competence("C4")!!
         assertEquals(listOf("Radiopharmaceutique", "Reconstitution d'anticancéreux", "Préparation au choix"), c4.exemples.map { it.nom })
-        assertEquals("C4 · Ex. 1 · Radiopharmaceutique", Referentiel.cadre("C4-1")!!.libelle)
+        assertEquals("C4 · Exemple 1 · Radiopharmaceutique", Referentiel.cadre("C4-1")!!.libelle)
         assertTrue(Referentiel.competences.all { it.questions.last().startsWith("Quelles compétences") })
         assertEquals(13, Referentiel.competences.map { it.scene }.toSet().size)
     }
@@ -238,5 +238,15 @@ class JeuTest {
         assertTrue(phrases.size > 10)
         assertTrue(phrases.any { "Camille" in it })
         assertEquals(phrases.size, phrases.toSet().size)
+    }
+
+    @Test
+    fun rythmeChoisiDansLesReglages() {
+        val auto = Jeu.suggerer(Etat(), lundi).first { it.type == TypeObjectif.SEANCES }
+        assertEquals(Jeu.seancesConseillees(Etat(), lundi), auto.cible)
+        val choisi = Jeu.suggerer(Etat(seancesParSemaine = 4), lundi).first { it.type == TypeObjectif.SEANCES }
+        assertEquals(4, choisi.cible)
+        assertEquals("4 séances d'écriture", Jeu.libelle(choisi))
+        assertEquals("Noter 2 idées", Jeu.libelle(Objectif("notes", TypeObjectif.NOTES, 2)))
     }
 }

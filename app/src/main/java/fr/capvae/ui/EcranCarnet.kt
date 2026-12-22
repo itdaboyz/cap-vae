@@ -31,7 +31,7 @@ import kotlinx.coroutines.delay
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Carnet : entraînement à l'entretien avec le jury, et idées de situations notées au fil de l'eau. */
+/** Carnet : entraînement à l'entretien avec le jury, et idées notées au fil de l'eau. */
 @Composable
 fun EcranCarnet(vm: AppViewModel, etat: Etat) {
     var onglet by rememberSaveable { mutableIntStateOf(0) }
@@ -121,7 +121,7 @@ private fun Chiffre(valeur: String, libelle: String, couleur: Color, fond: Color
 private fun Idees(vm: AppViewModel, etat: Etat) {
     var ouverte by remember { mutableStateOf(false) }
     Button(onClick = { ouverte = true }, Modifier.fillMaxWidth()) {
-        Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("Noter une situation")
+        Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("Noter une idée")
     }
     if (etat.notes.isEmpty()) Text(
         "Une situation vécue au travail qui ferait un bon exemple ? Note-la ici dès qu'elle arrive, même en trois mots.",
