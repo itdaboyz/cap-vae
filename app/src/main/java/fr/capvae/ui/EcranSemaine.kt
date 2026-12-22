@@ -87,14 +87,13 @@ fun EcranSemaine(vm: AppViewModel, etat: Etat, onSeance: () -> Unit, onReglages:
                     Barre(t)
                 } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { vm.installerMaj() }) { Text("Mettre à jour") }
-                    val echec by vm.majEnEchec.collectAsStateWithLifecycle()
-                    if (echec) {
-                        val contexte = androidx.compose.ui.platform.LocalContext.current
-                        TextButton(onClick = {
-                            contexte.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(fr.capvae.update.MiseAJour.pageVersions)))
-                        }) { Text("Télécharger à la main") }
-                    }
+                    val contexte = androidx.compose.ui.platform.LocalContext.current
+                    TextButton(onClick = {
+                        contexte.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(fr.capvae.update.MiseAJour.pageVersions)))
+                    }) { Text("Télécharger à la main") }
                 }
+                val echec by vm.majEnEchec.collectAsStateWithLifecycle()
+                if (echec) Text("L'installation n'a pas abouti : le bouton « Télécharger à la main » ouvre la page de la version.", style = MaterialTheme.typography.labelSmall)
             }
         }
 

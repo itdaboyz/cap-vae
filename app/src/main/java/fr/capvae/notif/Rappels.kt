@@ -33,11 +33,26 @@ object Rappels {
     const val CANAL_SEANCE = "seance"
     private const val ID_RAPPEL = 1
     private const val ID_SEANCE = 2
+    private const val ID_MAJ = 3
+    const val CANAL_MAJ = "maj"
+
+    /** Toutes les 6 h au plus : si une version plus récente est publiée, une notification (une seule par version). */
+    suspend fun verifierVersion(context: Context) {
+        val prefs = context.getSharedPreferences("rappels", Context.MODE_PRIVATE)
+        val maintenant = System.currentTimeMillis()
+        if (maintenant - prefs.getLong("maj-controle", 0) < 6 * 3600_000L) return
+        prefs.edit().putLong("maj-controle", maintenant).apply()
+        val v = runCatching { fr.capvae.update.MiseAJour.verifier() }.getOrNull() ?: return
+        if (prefs.getString("maj-annoncee", null) == v.nom) return
+        notifier(context, CANAL_MAJ, ID_MAJ, "Pilou : nouvelle version ${v.nom}", "Ouvre Cap VAE et touche « Mettre à jour ».")
+        prefs.edit().putString("maj-annoncee", v.nom).apply()
+    }
 
     fun creerCanaux(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CANAL_RAPPELS, "Rappels d'écriture", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CANAL_SEANCE, "Fin de séance", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CANAL_MAJ, "Nouvelles versions", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     /** Vérifie toutes les heures s'il faut envoyer un rappel. */
@@ -128,6 +143,7 @@ object Rappels {
 class RappelWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Rappels.verifier(applicationContext)
+        Rappels.verifierVersion(applicationContext)
         return Result.success()
     }
 }

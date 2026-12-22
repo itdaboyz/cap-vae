@@ -59,7 +59,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         relireDocument(silencieux = true)
         val e = etat.value
-        if (System.currentTimeMillis() - e.dernierControleMaj > 6 * 3600_000L) verifierMaj(silencieux = true)
+        // À chaque ouverture (au plus toutes les 10 min) : une nouvelle version doit se voir tout de suite.
+        if (System.currentTimeMillis() - e.dernierControleMaj > 10 * 60_000L) verifierMaj(silencieux = true)
     }
 
     // ---------- Livret Word ----------
@@ -334,11 +335,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             telechargement.value = 0f
             majEnEchec.value = false
-            runCatching { MiseAJour.installer(ctx, v) { p -> telechargement.value = p } }
+            confirmationOuverte = false
+            val envoye = runCatching { MiseAJour.installer(ctx, v) { p -> telechargement.value = p } }
                 .onFailure { echecMaj(it.message ?: "Mise à jour impossible.") }
+                .isSuccess
             telechargement.value = null
+            // Si Android ne répond pas (ni confirmation ni erreur) dans les 20 s, on le dit et on propose le téléchargement à la main.
+            if (envoye) {
+                kotlinx.coroutines.delay(20_000)
+                if (MiseAJour.statutRecu == null && !confirmationOuverte) {
+                    echecMaj("Android n'a pas ouvert l'installation. Télécharge la version à la main.")
+                }
+            }
         }
     }
+
+    /** Mis à vrai par MainActivity quand l'écran de confirmation d'Android a été ouvert. */
+    @Volatile var confirmationOuverte = false
 
     fun echecMaj(texte: String) {
         message.value = texte
